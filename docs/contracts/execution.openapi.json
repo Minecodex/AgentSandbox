@@ -1,0 +1,6344 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "AgentSandbox 执行、证据与回收协议草案",
+    "version": "0.1.0",
+    "description": "面向生产 Server、执行器与四种 SDK 的接口约定。离线 Demo 在浏览器中模拟这些语义。Demo 的故障开关、模拟时钟和独立模拟后端记录属于测试设施。"
+  },
+  "servers": [
+    {
+      "url": "http://192.168.10.20:8080/api/v1",
+      "description": "私有部署的示例API根地址，由SDK显式配置内网IP或内部域名。"
+    }
+  ],
+  "security": [
+    {
+      "ProjectCredential": []
+    },
+    {
+      "ConsoleAdmin": []
+    }
+  ],
+  "paths": {
+    "/projects/{projectId}/environments/{sandboxId}/shell-sessions/{shellSessionId}": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/Project"
+        },
+        {
+          "$ref": "#/components/parameters/Sandbox"
+        },
+        {
+          "name": "shellSessionId",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      ],
+      "get": {
+        "operationId": "getShellSession",
+        "summary": "查询原Shell会话",
+        "responses": {
+          "200": {
+            "description": "会话身份与当前目录，未包含环境变量映射",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShellSession"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "参数、metadata、游标或Shell输入无效",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deleteShellSession",
+        "summary": "删除原Shell会话",
+        "description": "终止其原Shell。若命令仍在执行，先请求中断并核对退出，之后关闭会话；不能误停其他Shell。",
+        "responses": {
+          "200": {
+            "description": "原Shell已关闭",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShellSession"
+                }
+              }
+            }
+          },
+          "202": {
+            "description": "关闭请求已登记",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShellSession"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "参数、metadata、游标或Shell输入无效",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/projects/{projectId}/environments/{sandboxId}/shell-sessions": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/Project"
+        },
+        {
+          "$ref": "#/components/parameters/Sandbox"
+        }
+      ],
+      "get": {
+        "operationId": "listShellSessions",
+        "summary": "查询此沙箱的Shell会话",
+        "responses": {
+          "200": {
+            "description": "原沙箱关联的会话",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShellSessionPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "参数、metadata、游标或Shell输入无效",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      },
+      "post": {
+        "operationId": "createShellSession",
+        "summary": "创建持久Bash会话",
+        "description": "ShellID独立于Agent业务session_id。仅在验证过驻留Bash能力的目标创建；Windows/纯SSH样例返回不支持，不伪造Shell进程。",
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateShellSession"
+              },
+              "examples": {
+                "create": {
+                  "value": {
+                    "cwd": "/workspace"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "原执行器确认创建",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShellSession"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "参数、metadata、游标或Shell输入无效",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/projects/{projectId}/environments/{sandboxId}/metadata": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/Project"
+        },
+        {
+          "$ref": "#/components/parameters/Sandbox"
+        }
+      ],
+      "patch": {
+        "operationId": "patchSandboxMetadata",
+        "summary": "合并修改沙箱metadata",
+        "description": "字符串新增/覆盖，null删除，未提供的键不变。保留系统命名空间。metadata里的project文本不改变真实项目或授权。不调用宿主命令、不占执行槽。",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MetadataPatch"
+              },
+              "examples": {
+                "patch": {
+                  "value": {
+                    "team": "search",
+                    "environment": "dev",
+                    "obsolete": null
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "更新后的当前沙箱配置",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Environment"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "参数、metadata、游标或Shell输入无效",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/projects/{projectId}/environments/{sandboxId}/commands/{commandId}/interrupt": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/Project"
+        },
+        {
+          "$ref": "#/components/parameters/Sandbox"
+        },
+        {
+          "name": "commandId",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      ],
+      "post": {
+        "operationId": "interruptCommand",
+        "summary": "请求中断原命令",
+        "description": "只作用于原命令及受管进程树，重复请求不重复派发命令。请求已送达与停止已确认分别记录。",
+        "responses": {
+          "200": {
+            "description": "原进程树已终止",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommandStatus"
+                }
+              }
+            }
+          },
+          "202": {
+            "description": "中断已请求，等待原退出回执",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommandStatus"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "参数、metadata、游标或Shell输入无效",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/projects/{projectId}/environments/{sandboxId}/commands/{commandId}/logs": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/Project"
+        },
+        {
+          "$ref": "#/components/parameters/Sandbox"
+        },
+        {
+          "name": "commandId",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      ],
+      "get": {
+        "operationId": "getBackgroundCommandLogs",
+        "summary": "按字节游标读取后台命令日志",
+        "description": "只用于后台命令累计日志。前台SSE流不通过此接口重放。cursor和返回位置均为UTF-8字节偏移，使用上次响应返回的游标继续读取，不重新运行命令，不续期。",
+        "parameters": [
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "原后台命令保存的日志片段。空字符串也是有效结果。",
+            "headers": {
+              "EXECD-COMMANDS-TAIL-CURSOR": {
+                "description": "片段之后的字节偏移；作为下次cursor",
+                "schema": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              },
+              "X-Command-Has-More": {
+                "description": "本次查询时源已保存的字节是否还有后续页；false不代表仍在运行的命令以后不会产生日志。",
+                "schema": {
+                  "type": "boolean"
+                }
+              }
+            },
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "参数、metadata、游标或Shell输入无效",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/projects/{projectId}/environments/{sandboxId}/commands/{commandId}/status": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/Project"
+        },
+        {
+          "$ref": "#/components/parameters/Sandbox"
+        },
+        {
+          "name": "commandId",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      ],
+      "get": {
+        "operationId": "getCommandStatus",
+        "summary": "查询原生命令状态",
+        "description": "按原项目、沙箱和命令身份查询。不会再次执行或切换管理器，不延长环境TTL或业务会话留存。环境已回收、执行器不可达或身份不匹配时返回原因；历史观测仍通过operations查询。",
+        "responses": {
+          "200": {
+            "description": "原执行器的命令状态",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommandStatus"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "参数、metadata、游标或Shell输入无效",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/projects/{projectId}/managers/{managerId}/capabilities": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/Project"
+        },
+        {
+          "$ref": "#/components/parameters/Manager"
+        }
+      ],
+      "get": {
+        "operationId": "getManagerCapabilities",
+        "summary": "查询获准使用的启动与运行能力",
+        "responses": {
+          "200": {
+            "description": "验证代次与可用能力",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ManagerCapabilities"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          }
+        }
+      }
+    },
+    "/projects/{projectId}/evidence-policy": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/Project"
+        }
+      ],
+      "get": {
+        "operationId": "getProjectEvidencePolicy",
+        "summary": "读取项目必需证据",
+        "responses": {
+          "200": {
+            "description": "当前项目要求的最低采集能力",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EvidencePolicy"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          }
+        }
+      },
+      "put": {
+        "operationId": "setProjectEvidencePolicy",
+        "summary": "替换项目必需证据",
+        "description": "单一超级管理员调整项目的执行配置。新策略用于后续调用，已受理的操作保留原证据范围。",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EvidencePolicy"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "当前项目要求的最低采集能力",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EvidencePolicy"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          }
+        },
+        "security": [
+          {
+            "ConsoleAdmin": []
+          }
+        ]
+      }
+    },
+    "/projects/{projectId}/storage-policy": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/Project"
+        }
+      ],
+      "get": {
+        "operationId": "getProjectStoragePolicy",
+        "summary": "读取项目产物存储与可选采集额度",
+        "responses": {
+          "200": {
+            "description": "配置及实际用量",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectStorageOverview"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          }
+        }
+      },
+      "put": {
+        "operationId": "setProjectStoragePolicy",
+        "summary": "调整项目产物及采集上限",
+        "security": [
+          {
+            "ConsoleAdmin": []
+          }
+        ],
+        "description": "尚在统一7天窗口的文件保留到期，降低额度只限制新的分配。",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProjectStorageSettings"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "当前配置和用量",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectStorageOverview"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          }
+        }
+      }
+    },
+    "/projects/{projectId}/workspace-sources": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/Project"
+        }
+      ],
+      "post": {
+        "operationId": "uploadWorkspaceSource",
+        "summary": "上传并冻结 SDK 选择的工作树",
+        "description": "打包已跟踪文件的当前字节及明确选入的新文件。在项目内校验路径、清单、内容摘要和重试键后返回不可变来源 ID。服务端不访问 SDK 机器的本地路径。 上传关联项目和会话，未消费的源材料也按7天清理。",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Key"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "manifest": {
+                    "$ref": "#/components/schemas/SourceManifest"
+                  },
+                  "archive": {
+                    "type": "string",
+                    "format": "binary"
+                  }
+                },
+                "required": [
+                  "manifest",
+                  "archive"
+                ],
+                "additionalProperties": false
+              },
+              "encoding": {
+                "manifest": {
+                  "contentType": "application/json"
+                },
+                "archive": {
+                  "contentType": "application/zip"
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "查回相同上传",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UploadedSource"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "内容已冻结，可用于创建工作区",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UploadedSource"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          }
+        }
+      }
+    },
+    "/projects/{projectId}/operations/{operationId}/outputs": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/Project"
+        },
+        {
+          "$ref": "#/components/parameters/Operation"
+        }
+      ],
+      "get": {
+        "operationId": "listOperationOutputs",
+        "summary": "查询本次调用已声明的交付文件",
+        "description": "供四种 SDK 只读等待交付。命令终态、暂存及可下载时间分别记录。即使实例已经回收仍按原项目和操作读取。 SDK Execution.outputs.list()/wait() encapsulates this internal operation route and preserves the original attempt. A failed required item does not settle a pending sibling. Environment deletion does not remove files before the shared session retention cutoff.",
+        "responses": {
+          "200": {
+            "description": "交付状态与文件元数据",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationOutputs"
+                },
+                "example": {
+                  "operation_id": "op-package",
+                  "project_id": "atlas-search",
+                  "status": "failed",
+                  "items": [
+                    {
+                      "output_id": "op-package-out-1",
+                      "path": "dist/app.zip",
+                      "required": true,
+                      "status": "missing",
+                      "size_bytes": null,
+                      "sha256": null,
+                      "staged_at": null,
+                      "ready_at": null,
+                      "reason_code": "file_missing",
+                      "operation_id": "op-package"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          }
+        }
+      }
+    },
+    "/projects/{projectId}/operations/{operationId}/outputs/{outputId}/content": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/Project"
+        },
+        {
+          "$ref": "#/components/parameters/Operation"
+        },
+        {
+          "name": "outputId",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      ],
+      "get": {
+        "operationId": "downloadOperationOutput",
+        "summary": "下载已核验的完整业务文件",
+        "description": "验证项目、操作及产物归属，从独立交付存储读取完整字节。SDK 可按声明路径取得 output_id，再按 size_bytes 和 SHA-256 核对结果。 与原会话相同的7天到期时刻生效，到期后返回通用404。",
+        "responses": {
+          "200": {
+            "description": "完整二进制文件",
+            "headers": {
+              "Content-Disposition": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          },
+          "409": {
+            "description": "文件尚未就绪、未找到或校验失败，具体原因见交付回执。",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/projects/{projectId}/environments": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/Project"
+        }
+      ],
+      "post": {
+        "operationId": "createEnvironment",
+        "summary": "创建或接入可复用工作区",
+        "description": "返回项目所属的 sandbox_id。同一项目的创建键查回同一工作区。获取可用句柄后，可以用不同操作键连续读、写与运行命令。",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Key"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateEnvironment"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "原请求重试",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Environment"
+                }
+              }
+            }
+          },
+          "202": {
+            "description": "已受理",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Environment"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          }
+        }
+      },
+      "get": {
+        "operationId": "listEnvironments",
+        "summary": "列出项目沙箱并按metadata过滤",
+        "parameters": [
+          {
+            "name": "metadata",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "contentMediaType": "application/json"
+            },
+            "description": "字符串映射的JSON编码，各键值按AND匹配；不影响真实项目身份"
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "项目范围内的沙箱",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EnvironmentPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "参数、metadata、游标或Shell输入无效",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/projects/{projectId}/environments/{sandboxId}": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/Project"
+        },
+        {
+          "$ref": "#/components/parameters/Sandbox"
+        }
+      ],
+      "get": {
+        "operationId": "getEnvironment",
+        "summary": "检查实例和已确认的原生身份",
+        "responses": {
+          "200": {
+            "description": "实例",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Environment"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          }
+        }
+      },
+      "delete": {
+        "operationId": "releaseEnvironment",
+        "summary": "请求删除平台创建的实例或断开已有环境",
+        "responses": {
+          "200": {
+            "description": "Original backend deletion or platform detachment confirmed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EnvironmentReleaseReceipt"
+                },
+                "example": {
+                  "project_id": "atlas-search",
+                  "sandbox_id": "box-1",
+                  "action": "delete",
+                  "state": "confirmed",
+                  "requested_at": "2026-01-01T00:00:00Z",
+                  "confirmed_at": "2026-01-01T00:00:02Z",
+                  "affected_operations": [
+                    "op-1",
+                    "op-2"
+                  ],
+                  "cancelled_queue": [
+                    "op-queued"
+                  ],
+                  "pending_operations": [],
+                  "command_stop_confirmed": true,
+                  "reason": null
+                }
+              }
+            }
+          },
+          "202": {
+            "description": "Accepted; actual backend release remains pending.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EnvironmentReleaseReceipt"
+                },
+                "example": {
+                  "project_id": "atlas-search",
+                  "sandbox_id": "box-1",
+                  "action": "delete",
+                  "state": "pending",
+                  "requested_at": "2026-01-01T00:00:00Z",
+                  "confirmed_at": null,
+                  "affected_operations": [
+                    "op-1",
+                    "op-2"
+                  ],
+                  "cancelled_queue": [
+                    "op-queued"
+                  ],
+                  "pending_operations": [
+                    "op-1",
+                    "op-2"
+                  ],
+                  "command_stop_confirmed": false,
+                  "reason": "commands_pending"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          }
+        },
+        "description": "Busy workspaces are accepted. Atomically persist drain intent and cancel undispatched queue entries; fence new submissions, interrupt original managed foreground/background/Shell commands across all sessions, confirm original process-tree exit and required file staging, then request backend deletion or detach. An outage retries the original binding without replacement work. Capacity returns only on backend deletion confirmation. Repeat requests are idempotent."
+      }
+    },
+    "/projects/{projectId}/admission-checks": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/Project"
+        }
+      ],
+      "post": {
+        "operationId": "checkAdmission",
+        "summary": "仅在服务端核对执行条件",
+        "description": "已鉴权的准入拒绝会取得标为 check 的请求回执。通过检查只说明当前条件满足，本端点不会排队、创建环境或执行命令。",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Key"
+          },
+          {
+            "$ref": "#/components/parameters/Parent"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SubmitOperation"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "检查当时可受理",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "eligible": {
+                      "const": true
+                    }
+                  },
+                  "required": [
+                    "eligible"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "429": {
+            "description": "工作区队列已满",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/projects/{projectId}/operation-receipts/by-key": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/Project"
+        }
+      ],
+      "get": {
+        "operationId": "getReceiptByStepKey",
+        "summary": "高级诊断：按平台步骤键查回操作",
+        "description": "用于平台账本诊断与显式保存了步骤键的工作流。常规SDK按原沙箱ID/命令ID重新连接并查状态、后台日志。此入口不再次执行，也不将缺少命令ID的请求认作可安全重跑。",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Key"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "同一项目和键的回执",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StepKeyReceipt"
+                },
+                "examples": {
+                  "waiting": {
+                    "summary": "已受理待派发",
+                    "value": {
+                      "operation": null,
+                      "queue": {
+                        "operation_id": "op-00000070",
+                        "idempotency_key": "build-824/append-report",
+                        "project_id": "atlas-search",
+                        "session_id": "pipeline-824",
+                        "sandbox_id": "box-6c",
+                        "operation_name": "追加操作标记",
+                        "session_labels": [],
+                        "labels": [],
+                        "state": "waiting",
+                        "enqueued_at": "2026-01-01T10:00:00Z",
+                        "wait_deadline": "2026-01-01T10:00:30Z",
+                        "finished_at": null,
+                        "blocked_by_operation_id": "op-0000006f",
+                        "required_evidence_at_acceptance": [
+                          "workspace_diff"
+                        ],
+                        "network_at_acceptance": {
+                          "mode": "inherit"
+                        }
+                      },
+                      "rejections": []
+                    }
+                  },
+                  "refused": {
+                    "summary": "请求未执行",
+                    "value": {
+                      "operation": null,
+                      "queue": null,
+                      "rejections": [
+                        {
+                          "request_id": "req-0000006b",
+                          "project_id": "atlas-search",
+                          "session_id": "sess-7cf2a0",
+                          "idempotency_key": "fixture-review/remote-check",
+                          "source": "platform",
+                          "state": "rejected",
+                          "intent": "dispatch",
+                          "received_at": "2026-01-01T09:59:50Z",
+                          "reason_code": "coverage",
+                          "operation_name": "追加操作标记",
+                          "session_labels": [],
+                          "labels": []
+                        }
+                      ]
+                    }
+                  },
+                  "notFound": {
+                    "summary": "当前尚无可匹配回执",
+                    "value": {
+                      "operation": null,
+                      "queue": null,
+                      "rejections": []
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          }
+        }
+      }
+    },
+    "/projects/{projectId}/sessions/{sessionId}/timeline": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/Project"
+        },
+        {
+          "name": "sessionId",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_.-]{1,64}$"
+          }
+        }
+      ],
+      "get": {
+        "operationId": "getSessionTimeline",
+        "summary": "查询会话行为时间线或列出人工核对候选",
+        "parameters": [
+          {
+            "name": "cursor",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "kind",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "operation",
+                "queue",
+                "rejection"
+              ]
+            }
+          },
+          {
+            "name": "view",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "events",
+                "requests"
+              ],
+              "default": "events"
+            },
+            "description": "events 用于行为时间线，requests 用于按会话清点可能的业务步骤。两种视图的查询都没有执行副作用。"
+          }
+        ],
+        "description": "返回同一项目和会话的操作、尚无执行的等待记录及已鉴权的拒绝。已放行的操作只计一次，其等待历史保留在操作上。汇总以整场会话为范围。可按操作 ID 取证据展开。",
+        "responses": {
+          "200": {
+            "description": "会话及其可核对的行为",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionTimelinePage"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          }
+        }
+      }
+    },
+    "/projects/{projectId}/requests/{requestId}": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/Project"
+        },
+        {
+          "name": "requestId",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      ],
+      "get": {
+        "operationId": "getRejectedRequest",
+        "summary": "读取到达服务端但未执行的请求",
+        "responses": {
+          "200": {
+            "description": "请求号、来源、时间及准入原因",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RejectedRequest"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          }
+        }
+      }
+    },
+    "/projects/{projectId}/operations": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/Project"
+        }
+      ],
+      "post": {
+        "operationId": "submitOperation",
+        "summary": "受理逻辑操作或返回同键原回执",
+        "description": "复用工作区的调用在同一工作区内按受理顺序有界等待。默认 30000 毫秒，0 表示立即返回忙。等待者不占运行槽或再次预留容量。等待、重试与最终执行沿用原操作号。一次性作业使用 create 或 attach。服务端已校验项目身份的准入拒绝附 request_id。 必需交付可估算且预算不足时拒绝；未知生成物在执行后核算，超额交付失败不改变命令退出码。 网络未指定时继承目标环境；强制规则需要适配器能力。所选管理器失败时不跨端点重派。服务保持独立活跃状态和并发槽，普通调用的工作区写锁在服务就绪后可继续使用。",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Key"
+          },
+          {
+            "$ref": "#/components/parameters/Parent"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SubmitOperation"
+              },
+              "examples": {
+                "readWorkspace": {
+                  "summary": "默认工作区内读取清单",
+                  "value": {
+                    "session_id": "workspace-review",
+                    "session_labels": [
+                      {
+                        "key": "title",
+                        "value": "工作区复查"
+                      }
+                    ],
+                    "environment": {
+                      "mode": "connect",
+                      "sandbox_id": "box-review"
+                    },
+                    "call": {
+                      "type": "exec",
+                      "argv": [
+                        "python3",
+                        "tools/inspect_manifest.py"
+                      ],
+                      "labels": [
+                        {
+                          "key": "stage",
+                          "value": "read"
+                        }
+                      ]
+                    }
+                  }
+                },
+                "writeWorkspace": {
+                  "summary": "同一工作区内修改文件，并要求差异证据",
+                  "value": {
+                    "session_id": "workspace-review",
+                    "environment": {
+                      "mode": "connect",
+                      "sandbox_id": "box-review"
+                    },
+                    "call": {
+                      "type": "files.write",
+                      "path": "notes.md",
+                      "text": "reviewed",
+                      "labels": [
+                        {
+                          "key": "stage",
+                          "value": "edit"
+                        }
+                      ]
+                    },
+                    "required_evidence": [
+                      "workspace_diff"
+                    ],
+                    "wait_timeout_ms": 30000
+                  }
+                },
+                "verifyWorkspace": {
+                  "summary": "同一工作区内测试刚写入的内容",
+                  "value": {
+                    "session_id": "workspace-review",
+                    "environment": {
+                      "mode": "connect",
+                      "sandbox_id": "box-review"
+                    },
+                    "call": {
+                      "type": "exec",
+                      "argv": [
+                        "python3",
+                        "tools/check_workspace.py"
+                      ]
+                    }
+                  }
+                },
+                "oneShot": {
+                  "summary": "一次性作业追加操作标记",
+                  "value": {
+                    "session_id": "receipt-review",
+                    "session_labels": [
+                      {
+                        "key": "title",
+                        "value": "回收核查"
+                      }
+                    ],
+                    "environment": {
+                      "mode": "create",
+                      "manager_id": "mgr-core-docker",
+                      "runtime": "docker",
+                      "artifact": {
+                        "kind": "image",
+                        "ref": "python:3.12-slim"
+                      },
+                      "resources": {
+                        "cpu": 1,
+                        "memory_gib": 2,
+                        "disk_gib": 4
+                      },
+                      "ttl_minutes": 30
+                    },
+                    "call": {
+                      "type": "exec",
+                      "argv": [
+                        "python3",
+                        "tools/append_operation_marker.py"
+                      ],
+                      "labels": [
+                        {
+                          "key": "stage",
+                          "value": "verify"
+                        }
+                      ]
+                    }
+                  }
+                },
+                "packagedWorktree": {
+                  "summary": "从已冻结工作树构建 ZIP 并声明必需交付",
+                  "value": {
+                    "session_id": "build-review",
+                    "environment": {
+                      "mode": "create",
+                      "manager_id": "mgr-core-docker",
+                      "runtime": "docker",
+                      "workspace_source": {
+                        "kind": "worktree",
+                        "source_id": "src-parser",
+                        "tree_sha256": "1111111111111111111111111111111111111111111111111111111111111111"
+                      }
+                    },
+                    "call": {
+                      "type": "exec",
+                      "argv": [
+                        "python3",
+                        "tools/package_workspace.py"
+                      ]
+                    },
+                    "run_timeout_ms": 120000,
+                    "outputs": [
+                      {
+                        "path": "dist/app.zip",
+                        "required": true
+                      }
+                    ]
+                  }
+                },
+                "startService": {
+                  "summary": "HTTP后台命令，启动确认后返回原生命令ID",
+                  "value": {
+                    "session_id": "web-check",
+                    "environment": {
+                      "mode": "connect",
+                      "sandbox_id": "box-web"
+                    },
+                    "call": {
+                      "type": "exec",
+                      "argv": [
+                        "python3",
+                        "-m",
+                        "http.server",
+                        "8000"
+                      ],
+                      "background": true
+                    }
+                  }
+                },
+                "checkService": {
+                  "summary": "普通命令验证HTTP应用，不将端口存在当作原命令身份",
+                  "value": {
+                    "session_id": "web-check",
+                    "environment": {
+                      "mode": "connect",
+                      "sandbox_id": "box-web"
+                    },
+                    "call": {
+                      "type": "exec",
+                      "argv": [
+                        "curl",
+                        "-fsS",
+                        "http://localhost:8000/"
+                      ]
+                    }
+                  }
+                },
+                "persistentShell": {
+                  "summary": "在指定Bash会话继续使用环境和目录",
+                  "value": {
+                    "session_id": "shell-review",
+                    "environment": {
+                      "mode": "connect",
+                      "sandbox_id": "box-shell"
+                    },
+                    "call": {
+                      "type": "shell.run",
+                      "shell_session_id": "shell-123",
+                      "command": "echo \"$DEMO\"; pwd"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "匹配同项目原请求。",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AcceptedOperation"
+                }
+              }
+            }
+          },
+          "202": {
+            "description": "已持久受理，后端确认和证据可稍后到达。",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AcceptedOperation"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "429": {
+            "description": "该工作区已有 32 条等待记录。已鉴权的拒绝附请求号。",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      },
+      "get": {
+        "operationId": "listProjectOperations",
+        "summary": "在已授权项目内筛选操作",
+        "parameters": [
+          {
+            "name": "session_id",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "session_title",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "manager_id",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "trace_id",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "操作清单",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationPage"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          }
+        },
+        "description": "查询已进入执行流程的操作。会话时间线另提供仍在等待和从未执行的请求。"
+      }
+    },
+    "/projects/{projectId}/operations/{operationId}": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/Project"
+        },
+        {
+          "$ref": "#/components/parameters/Operation"
+        }
+      ],
+      "get": {
+        "operationId": "getOperation",
+        "summary": "查询权威执行结果、资源与证据状态",
+        "responses": {
+          "200": {
+            "description": "操作回执",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AcceptedOperation"
+                },
+                "examples": {
+                  "sshTimeout": {
+                    "summary": "第五次核对超时。平台退出 1，远端退出码仍未知。",
+                    "value": {
+                      "operation_id": "op-ssh-fixture",
+                      "attempt_id": "op-ssh-fixture-a1",
+                      "project_id": "atlas-search",
+                      "session_id": "ssh-review",
+                      "sandbox_id": "box-ssh",
+                      "idempotency_key": "ssh-review/inspect",
+                      "operation_name": "读取工作区清单",
+                      "accepted_at": "2026-01-01T09:59:58Z",
+                      "session_labels": [],
+                      "labels": [],
+                      "trace": {
+                        "trace_id": "0123456789abcdef0123456789abcdef",
+                        "span_id": "1234567812345678",
+                        "parent_span_id": null,
+                        "trace_flags": "01"
+                      },
+                      "placement": {
+                        "state": "ready",
+                        "manager_id": "mgr-core-ssh",
+                        "manager_revision": 1,
+                        "origin": "attached",
+                        "node_id": "ssh-builder-07",
+                        "backend_instance_id": "ssh/remote-07",
+                        "backend_command_id": null,
+                        "object_created_at": "2026-01-01T09:59:58Z",
+                        "ready_at": "2026-01-01T09:59:59Z",
+                        "recovered_at": null
+                      },
+                      "execution": {
+                        "state": "failed",
+                        "cancel": "none",
+                        "exit_code": 1,
+                        "ended_at": null,
+                        "confirmed_at": "2026-01-01T10:00:36Z",
+                        "receipt_source": "policy",
+                        "started_at": null,
+                        "duration_ms": null,
+                        "remote_exit_code": null,
+                        "remote_exit_confirmed": false,
+                        "termination_reason": "ssh_retries_exhausted",
+                        "ssh_recovery": {
+                          "channel_id": "channel/op-ssh-fixture-a1",
+                          "lost_at": "2026-01-01T10:00:00Z",
+                          "next_check_at": null,
+                          "attempts": [
+                            {
+                              "number": 1,
+                              "started_at": "2026-01-01T10:00:01Z",
+                              "deadline": "2026-01-01T10:00:02Z",
+                              "finished_at": "2026-01-01T10:00:02Z",
+                              "result": "timed_out"
+                            },
+                            {
+                              "number": 2,
+                              "started_at": "2026-01-01T10:00:04Z",
+                              "deadline": "2026-01-01T10:00:05Z",
+                              "finished_at": "2026-01-01T10:00:05Z",
+                              "result": "timed_out"
+                            },
+                            {
+                              "number": 3,
+                              "started_at": "2026-01-01T10:00:09Z",
+                              "deadline": "2026-01-01T10:00:10Z",
+                              "finished_at": "2026-01-01T10:00:10Z",
+                              "result": "timed_out"
+                            },
+                            {
+                              "number": 4,
+                              "started_at": "2026-01-01T10:00:18Z",
+                              "deadline": "2026-01-01T10:00:19Z",
+                              "finished_at": "2026-01-01T10:00:19Z",
+                              "result": "timed_out"
+                            },
+                            {
+                              "number": 5,
+                              "started_at": "2026-01-01T10:00:35Z",
+                              "deadline": "2026-01-01T10:00:36Z",
+                              "finished_at": "2026-01-01T10:00:36Z",
+                              "result": "timed_out"
+                            }
+                          ]
+                        }
+                      },
+                      "release": {
+                        "state": "detached",
+                        "requested_at": "2026-01-01T10:00:36Z",
+                        "confirmed_at": "2026-01-01T10:00:36Z"
+                      },
+                      "evidence": {
+                        "state": "partial",
+                        "streams": []
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          }
+        },
+        "description": "初次受理与排队共用稳定操作号。排队中或派发前终结时返回等待回执，实际派发后返回操作及排队时长。"
+      }
+    },
+    "/projects/{projectId}/operations/{operationId}/cancel": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/Project"
+        },
+        {
+          "$ref": "#/components/parameters/Operation"
+        }
+      ],
+      "post": {
+        "operationId": "requestCancellation",
+        "summary": "向持有原命令的执行器发送幂等取消请求",
+        "responses": {
+          "200": {
+            "description": "已有终态",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AcceptedOperation"
+                }
+              }
+            }
+          },
+          "202": {
+            "description": "等待终态回执",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AcceptedOperation"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          }
+        },
+        "description": "排队中直接结束等待，不向后端发送信号。已派发操作按原命令取消，等待其退出回执。"
+      }
+    },
+    "/projects/{projectId}/operations/{operationId}/reconcile": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/Project"
+        },
+        {
+          "$ref": "#/components/parameters/Operation"
+        }
+      ],
+      "post": {
+        "operationId": "reconcileOriginalAttempt",
+        "summary": "查回原生实例、原命令或释放回执",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Reconcile"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "核对后的回执",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Operation"
+                }
+              }
+            }
+          },
+          "202": {
+            "description": "仍待确认",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Operation"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          }
+        }
+      }
+    },
+    "/projects/{projectId}/operations/{operationId}/evidence": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/Project"
+        },
+        {
+          "$ref": "#/components/parameters/Operation"
+        }
+      ],
+      "get": {
+        "operationId": "listEvidence",
+        "summary": "按操作读取异步证据与来源水位",
+        "parameters": [
+          {
+            "name": "cursor",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "include_preview",
+            "in": "query",
+            "schema": {
+              "type": "boolean",
+              "default": false
+            },
+            "description": "需要展开文件时取得按项目策略留存、已经校验的文本预览。"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "已入库事件和材料标识",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EvidencePage"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          },
+          "409": {
+            "description": "请求仍在等待，或派发前已经结束，没有对应的执行输出或证据。",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/projects/{projectId}/operations/{operationId}/evidence/replay": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/Project"
+        },
+        {
+          "$ref": "#/components/parameters/Operation"
+        }
+      ],
+      "post": {
+        "operationId": "replayEvidence",
+        "summary": "从冻结日志补传原序号及材料，独立于命令执行",
+        "responses": {
+          "202": {
+            "description": "已请求补传",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Projection"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          }
+        }
+      }
+    },
+    "/internal/attempts/{attemptId}/sources/{source}/events": {
+      "parameters": [
+        {
+          "name": "attemptId",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        {
+          "name": "source",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "enum": [
+              "manager",
+              "executor",
+              "workspace",
+              "egress"
+            ]
+          }
+        }
+      ],
+      "post": {
+        "operationId": "ingestEvidence",
+        "summary": "接收已认证来源的一批原始事件与可选尾标",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EvidenceBatch"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "该来源已持久化的连续水位",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Stream"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          }
+        },
+        "security": [
+          {
+            "RunnerCredential": []
+          }
+        ]
+      }
+    },
+    "/internal/attempts/{attemptId}/receipts/{receiptId}": {
+      "parameters": [
+        {
+          "name": "attemptId",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        {
+          "name": "receiptId",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      ],
+      "put": {
+        "operationId": "recordAuthoritativeReceipt",
+        "summary": "幂等接收原执行器或后端的权威回执",
+        "security": [
+          {
+            "RunnerCredential": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AuthoritativeReceipt"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "已记账，相同回执再次送达时沿用原记录。"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          }
+        }
+      }
+    },
+    "/projects/{projectId}/operations/{operationId}/output": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/Project"
+        },
+        {
+          "$ref": "#/components/parameters/Operation"
+        }
+      ],
+      "get": {
+        "operationId": "streamOperationOutput",
+        "summary": "读取已授权操作的输出流",
+        "description": "SDK 终止等待或 SSE 连接丢失只结束观察。运行中的命令由服务端继续监管，可用原操作号或稳定步骤键重新查询。显式取消使用取消端点。",
+        "responses": {
+          "200": {
+            "description": "UTF-8 SSE：输出记录带游标，流完成后仍可查询权威操作回执。",
+            "content": {
+              "text/event-stream": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          },
+          "409": {
+            "description": "请求仍在等待，或派发前已经结束，没有对应的执行输出或证据。",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          }
+        }
+      }
+    }
+  },
+  "x-sdk-facade": {
+    "commands.run": "前台返回SdkExecution，后台只等待启动；无需job.wait。 Confirmed nonzero is a normal Execution result in Python, Go, Rust and Node.js.",
+    "commands.submit": "可选高级异步入口，保留原操作和命令身份。",
+    "session.run_once": "内部映射POST operations的create/attach路径，回收与执行结果分别确认。",
+    "options": "timeout_ms -> run_timeout_ms；queue_timeout_ms -> wait_timeout_ms；client_wait_timeout_ms仅SDK本地。",
+    "lifecycle": {
+      "close": "Only close local per-box client resources; no remote release.",
+      "kill": "Request box-wide drain and return EnvironmentReleaseReceipt; accepts busy boxes, cancels queued work, stops original managed commands and waits for actual backend proof before returning capacity.",
+      "destroy": "Request kill and always close local per-box resources even if the request throws; pending receipt or transport exception must not imply remote confirmation.",
+      "get_release/release.wait": "Read GET environment.release via control-plane client, including after local box close. Bounded local wait defaults to 30 seconds. Timeout/abort changes no release state."
+    },
+    "Execution.outputs": "list/wait/download(path); original IDs are encapsulated. Per-file delivery errors never masquerade as command exit errors. The file API commit receipt exposes the same handle."
+  },
+  "components": {
+    "securitySchemes": {
+      "ProjectCredential": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "SDK 的项目凭据只用于具名项目的请求和查回。管理器授权约束执行目标。"
+      },
+      "RunnerCredential": {
+        "type": "mutualTLS",
+        "description": "将执行器身份绑定到获派尝试和可写的证据来源。"
+      },
+      "ConsoleAdmin": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "控制台只有一个超级管理员，可跨项目处理会话与已留存证据。Demo 直接使用该身份。"
+      }
+    },
+    "parameters": {
+      "Project": {
+        "name": "projectId",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "Manager": {
+        "name": "managerId",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "Sandbox": {
+        "name": "sandboxId",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "Operation": {
+        "name": "operationId",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "Key": {
+        "name": "Idempotency-Key",
+        "in": "header",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[!-~]+$"
+        },
+        "description": "同一项目及端点内标识一次逻辑请求。SDK 默认生成，创建句柄和执行调用分别持有各自的键。匹配的重试查回原记录，业务载荷冲突返回 409。 原回执只在整条会话统一7天留存窗口内可查，过期查无记录不能证明历史动作从未执行。"
+      },
+      "Parent": {
+        "name": "traceparent",
+        "in": "header",
+        "required": false,
+        "schema": {
+          "type": "string",
+          "pattern": "^00-(?!0{32}-)[0-9a-f]{32}-(?!0{16}-)[0-9a-f]{16}-[0-9a-f]{2}$"
+        },
+        "description": "W3C v00。匹配的重试沿用首次受理的 trace 和子 span。"
+      }
+    },
+    "responses": {
+      "Unauthenticated": {
+        "description": "需要有效凭据",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "Forbidden": {
+        "description": "项目、管理器或操作权限不足",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "Missing": {
+        "description": "记录不存在、项目不匹配或整条会话已超过统一7天留存期。已清理正文、摘要及回执不会重建。",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "Conflict": {
+        "description": "同键载荷、工作区版本或回执存在冲突",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "Invalid": {
+        "description": "请求、能力、启动规格或输入上下文不满足约束",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "Unavailable": {
+        "description": "后端或容量暂不可用 项目产物存储不足返回明确code和中英文原因。已鉴权请求附拒绝回执号。",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      }
+    },
+    "schemas": {
+      "SdkClientWaitTimeout": {
+        "type": "object",
+        "description": "SDK本地等待结束；仅携带已收到的身份，缺失值为空。不隐式中断、重发或销毁远端。",
+        "properties": {
+          "code": {
+            "const": "ClientWaitTimeout"
+          },
+          "id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "sandbox_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "operation_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "id",
+          "sandbox_id",
+          "operation_id",
+          "message"
+        ],
+        "additionalProperties": false
+      },
+      "SdkRunOnce": {
+        "type": "object",
+        "description": "SDK session.run_once()的输入契约；内部建立create/attach环境及单条操作，无需用户创建operation。启动后台或连接已有实例不属于一次性执行。",
+        "additionalProperties": false,
+        "properties": {
+          "argv": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "minItems": 1
+          },
+          "environment": {
+            "$ref": "#/components/schemas/SdkSandboxSpec"
+          },
+          "opts": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SdkRunCommandOpts"
+              },
+              {
+                "not": {
+                  "properties": {
+                    "background": {
+                      "const": true
+                    }
+                  },
+                  "required": [
+                    "background"
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        "required": [
+          "argv"
+        ]
+      },
+      "SdkSandboxSpec": {
+        "type": "object",
+        "description": "SDK环境覆盖，省略字段继承项目默认配置；runtime确定托管创建或已有主机接入。不携带单次调用的network约束。",
+        "additionalProperties": false,
+        "properties": {
+          "use_project_defaults": {
+            "type": "boolean"
+          },
+          "manager_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "node_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "runtime": {
+            "type": "string",
+            "enum": [
+              "local",
+              "docker",
+              "kubernetes",
+              "gvisor",
+              "kata",
+              "ssh",
+              "firecracker",
+              "windows"
+            ]
+          },
+          "image": {
+            "type": "string"
+          },
+          "template_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "cpu": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "memory_gib": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "disk_gib": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "ttl_minutes": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1440
+          },
+          "host": {
+            "type": "string",
+            "minLength": 1
+          },
+          "credential_ref": {
+            "type": "string",
+            "minLength": 1
+          },
+          "trust_ref": {
+            "type": "string",
+            "minLength": 1
+          },
+          "metadata": {
+            "$ref": "#/components/schemas/Metadata"
+          },
+          "workspace_source": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/CopiedWorkspaceSource"
+              },
+              {
+                "$ref": "#/components/schemas/BoundWorkspaceSource"
+              }
+            ]
+          }
+        }
+      },
+      "SdkExecution": {
+        "type": "object",
+        "x-sdk-name": "Execution",
+        "description": "SDK返回对象。前台等待已确认结果，后台只等待原生启动。id是原命令ID，operation_id是独立平台追踪ID。与内部Execution状态schema分开。 Confirmed nonzero exit returns this value in all four SDKs; input/admission/capability/transport/local wait/outcome-unconfirmed failures use SDK errors. An explicitly settled SSH policy terminal returns exit 1 with policy provenance.",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "原命令ID；前台纯SSH可能为空，不能用operation_id代替。"
+          },
+          "operation_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "sandbox_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "background": {
+            "type": "boolean"
+          },
+          "exit_code": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "started_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "finished_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "logs": {
+            "type": "object",
+            "properties": {
+              "stdout": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "text": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "text"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "stderr": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "text": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "text"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "stdout",
+              "stderr"
+            ],
+            "additionalProperties": false
+          },
+          "error": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/SdkExecutionError"
+              }
+            ]
+          },
+          "outputs": {
+            "$ref": "#/components/schemas/SdkOutputs"
+          }
+        },
+        "required": [
+          "id",
+          "operation_id",
+          "sandbox_id",
+          "background",
+          "exit_code",
+          "started_at",
+          "finished_at",
+          "logs",
+          "error",
+          "outputs"
+        ]
+      },
+      "SdkRunCommandOpts": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "SDK公共RunCommandOpts的跨语言契约；此处时长用毫秒表示，Python/Go/Rust分别接收原生Duration。客户端观察字段仅SDK本地消费，不进入提交载荷。",
+        "properties": {
+          "background": {
+            "type": "boolean",
+            "default": false
+          },
+          "timeout_ms": {
+            "type": "integer",
+            "minimum": 1000,
+            "maximum": 86400000,
+            "description": "SDK timeout；映射SubmitOperation.run_timeout_ms。"
+          },
+          "queue_timeout_ms": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 120000,
+            "default": 30000,
+            "description": "SDK queue_timeout；映射SubmitOperation.wait_timeout_ms，显式0与省略不同。"
+          },
+          "client_wait_timeout_ms": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 2147483647,
+            "x-sdk-local-only": true,
+            "description": "只限制当前观察，不发送到原执行器，不改幂等请求身份。"
+          },
+          "working_directory": {
+            "type": "string",
+            "minLength": 1
+          },
+          "labels": {
+            "$ref": "#/components/schemas/Labels"
+          },
+          "required_evidence": {
+            "$ref": "#/components/schemas/EvidenceRequirements"
+          },
+          "outputs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DeclaredOutput"
+            }
+          },
+          "network": {
+            "$ref": "#/components/schemas/NetworkPolicy"
+          },
+          "idempotency_key": {
+            "type": "string",
+            "minLength": 1
+          },
+          "traceparent": {
+            "type": "string"
+          }
+        }
+      },
+      "EnvironmentPage": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Environment"
+            }
+          },
+          "next_cursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "items",
+          "next_cursor"
+        ],
+        "additionalProperties": false
+      },
+      "ShellSessionPage": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ShellSession"
+            }
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "additionalProperties": false
+      },
+      "ShellSession": {
+        "type": "object",
+        "properties": {
+          "session_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "sandbox_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "project_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "cwd": {
+            "type": "string",
+            "description": "活动会话的当前目录，关闭后可清空。"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "open",
+              "closing",
+              "closed"
+            ]
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "closed_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "session_id",
+          "sandbox_id",
+          "project_id",
+          "cwd",
+          "state",
+          "created_at",
+          "closed_at"
+        ],
+        "additionalProperties": false,
+        "description": "当前原生Bash会话；与业务session_id不同，不导出env映射。"
+      },
+      "CreateShellSession": {
+        "type": "object",
+        "properties": {
+          "cwd": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [],
+        "additionalProperties": false,
+        "description": "空body使用工作区默认目录。SDK working_directory映射到cwd。"
+      },
+      "CommandStatus": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "operation_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "sandbox_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "content": {
+            "type": "string"
+          },
+          "running": {
+            "type": "boolean"
+          },
+          "exit_code": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "error": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "started_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "finished_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "operation_id",
+          "sandbox_id",
+          "content",
+          "running",
+          "exit_code",
+          "error",
+          "started_at",
+          "finished_at"
+        ],
+        "additionalProperties": false,
+        "description": "原生命令状态。后台启动确认不表示应用健康；没有原回执时返回错误，不填写退出0。"
+      },
+      "MetadataPatch": {
+        "type": "object",
+        "additionalProperties": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "propertyNames": {
+          "not": {
+            "anyOf": [
+              {
+                "pattern": "^agentsandbox\\.io/"
+              },
+              {
+                "pattern": "^opensandbox\\.io/"
+              }
+            ]
+          }
+        },
+        "description": "合并patch；null删除，省略键保持不变。"
+      },
+      "Metadata": {
+        "type": "object",
+        "additionalProperties": {
+          "type": "string"
+        },
+        "propertyNames": {
+          "not": {
+            "anyOf": [
+              {
+                "pattern": "^agentsandbox\\.io/"
+              },
+              {
+                "pattern": "^opensandbox\\.io/"
+              }
+            ]
+          }
+        },
+        "default": {},
+        "description": "用户字符串元数据；不会改变项目、管理器和身份。系统命名空间保留。"
+      },
+      "Size": {
+        "type": "object",
+        "properties": {
+          "cpu": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "memory_gib": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "disk_gib": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          }
+        },
+        "required": [
+          "cpu",
+          "memory_gib",
+          "disk_gib"
+        ],
+        "additionalProperties": false
+      },
+      "Label": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "minLength": 1
+          },
+          "value": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "value"
+        ],
+        "additionalProperties": false
+      },
+      "Labels": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/Label"
+        },
+        "description": "同一层 key 唯一。会话 labels 省略表示沿用，显式空数组表示清除。调用 labels 只属于本次。"
+      },
+      "Artifact": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "const": "image"
+              },
+              "ref": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": [
+              "kind",
+              "ref"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "const": "template"
+              },
+              "ref": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": [
+              "kind",
+              "ref"
+            ],
+            "additionalProperties": false
+          }
+        ]
+      },
+      "Target": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "mode": {
+                "const": "create"
+              },
+              "manager_id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "runtime": {
+                "type": "string",
+                "enum": [
+                  "docker",
+                  "kubernetes",
+                  "gvisor",
+                  "kata",
+                  "firecracker",
+                  "windows"
+                ]
+              },
+              "artifact": {
+                "$ref": "#/components/schemas/Artifact"
+              },
+              "resources": {
+                "$ref": "#/components/schemas/Size"
+              },
+              "ttl_minutes": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 1440
+              },
+              "workspace_source": {
+                "$ref": "#/components/schemas/CopiedWorkspaceSource"
+              },
+              "network": {
+                "$ref": "#/components/schemas/NetworkPolicy",
+                "default": {
+                  "mode": "inherit"
+                }
+              },
+              "metadata": {
+                "$ref": "#/components/schemas/Metadata"
+              }
+            },
+            "required": [
+              "mode"
+            ],
+            "additionalProperties": false,
+            "description": "可继承项目默认配置。FSB 的已发布模板提供固定形状，向上游发送 templateId 和换算为秒的 timeout。"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "mode": {
+                "const": "attach"
+              },
+              "manager_id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "runtime": {
+                "const": "ssh"
+              },
+              "host": {
+                "type": "string",
+                "minLength": 1
+              },
+              "credential_ref": {
+                "type": "string",
+                "minLength": 1
+              },
+              "trust_ref": {
+                "type": "string",
+                "minLength": 1
+              },
+              "ttl_minutes": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 1440
+              },
+              "workspace_source": {
+                "$ref": "#/components/schemas/BoundWorkspaceSource"
+              },
+              "network": {
+                "$ref": "#/components/schemas/NetworkPolicy",
+                "default": {
+                  "mode": "inherit"
+                }
+              },
+              "metadata": {
+                "$ref": "#/components/schemas/Metadata"
+              }
+            },
+            "required": [
+              "mode",
+              "runtime",
+              "host",
+              "credential_ref",
+              "trust_ref"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "mode": {
+                "const": "attach"
+              },
+              "manager_id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "runtime": {
+                "const": "local"
+              },
+              "ttl_minutes": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 1440
+              },
+              "workspace_source": {
+                "$ref": "#/components/schemas/BoundWorkspaceSource"
+              },
+              "network": {
+                "$ref": "#/components/schemas/NetworkPolicy",
+                "default": {
+                  "mode": "inherit"
+                }
+              },
+              "metadata": {
+                "$ref": "#/components/schemas/Metadata"
+              }
+            },
+            "required": [
+              "mode",
+              "runtime"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "mode": {
+                "const": "connect"
+              },
+              "sandbox_id": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": [
+              "mode",
+              "sandbox_id"
+            ],
+            "additionalProperties": false
+          }
+        ]
+      },
+      "Call": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "type": {
+                "const": "exec"
+              },
+              "argv": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "minItems": 1
+              },
+              "command": {
+                "type": "string",
+                "minLength": 1
+              },
+              "background": {
+                "type": "boolean",
+                "default": false
+              },
+              "cwd": {
+                "type": "string",
+                "minLength": 1
+              },
+              "labels": {
+                "$ref": "#/components/schemas/Labels"
+              }
+            },
+            "required": [
+              "type"
+            ],
+            "additionalProperties": false,
+            "description": "普通命令可选择shell文本或原生argv。后台命令在取得原生命令ID和启动确认后返回，应用健康由调用方另行检查。",
+            "oneOf": [
+              {
+                "required": [
+                  "argv"
+                ],
+                "not": {
+                  "required": [
+                    "command"
+                  ]
+                }
+              },
+              {
+                "required": [
+                  "command"
+                ],
+                "not": {
+                  "required": [
+                    "argv"
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "type": {
+                "const": "files.write"
+              },
+              "path": {
+                "type": "string",
+                "minLength": 1
+              },
+              "text": {
+                "type": "string"
+              },
+              "expected_version": {
+                "type": "string"
+              },
+              "labels": {
+                "$ref": "#/components/schemas/Labels"
+              }
+            },
+            "required": [
+              "type",
+              "path",
+              "text"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "type": {
+                "const": "shell.run"
+              },
+              "shell_session_id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "command": {
+                "type": "string",
+                "minLength": 1
+              },
+              "cwd": {
+                "type": "string",
+                "minLength": 1
+              },
+              "labels": {
+                "$ref": "#/components/schemas/Labels"
+              }
+            },
+            "required": [
+              "type",
+              "shell_session_id",
+              "command"
+            ],
+            "additionalProperties": false,
+            "description": "在原Bash会话中执行文本，持续保留cwd和显式环境变量。每次执行仍有独立操作/Span，stdout包含原Shell合并输出；不支持background参数。"
+          }
+        ],
+        "description": "SDK命令与文件调用。后台是exec的模式，持久Shell有独立句柄。项目/业务会话/操作关联保留，控制台文件仍只读。"
+      },
+      "SubmitOperation": {
+        "type": "object",
+        "properties": {
+          "session_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_.-]{1,64}$"
+          },
+          "session_labels": {
+            "$ref": "#/components/schemas/Labels"
+          },
+          "environment": {
+            "$ref": "#/components/schemas/Target"
+          },
+          "call": {
+            "$ref": "#/components/schemas/Call"
+          },
+          "required_evidence": {
+            "$ref": "#/components/schemas/EvidenceRequirements",
+            "description": "本次附加的必需项，省略时采用项目策略。"
+          },
+          "wait_timeout_ms": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 120000,
+            "default": 30000,
+            "description": "SDK RunCommandOpts.queue_timeout 以毫秒传入的工作区排队上限，默认30秒。客户端观察上限不进入此请求。"
+          },
+          "outputs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DeclaredOutput"
+            },
+            "description": "按路径唯一，省略时无业务产物交付。项目、操作与尝试绑定暂存材料。声明参与幂等比较。 服务输出在其原操作真正结束后暂存并核验，等待就绪不会结束操作或触发最终交付。"
+          },
+          "run_timeout_ms": {
+            "type": "integer",
+            "minimum": 1000,
+            "maximum": 86400000,
+            "description": "SDK RunCommandOpts.timeout 以毫秒传入的受管运行上限，实际启动后计时，到期请求原进程树停止。"
+          },
+          "network": {
+            "$ref": "#/components/schemas/NetworkPolicy",
+            "default": {
+              "mode": "inherit"
+            },
+            "description": "本次声明的联网约束，与既有环境及项目限制取更严格结果。适配器不能在本次操作范围落实所要求规则时返回不支持。"
+          }
+        },
+        "required": [
+          "session_id",
+          "environment",
+          "call"
+        ],
+        "additionalProperties": false,
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "call": {
+                  "properties": {
+                    "type": {
+                      "const": "files.write"
+                    }
+                  },
+                  "required": [
+                    "type"
+                  ]
+                }
+              },
+              "required": [
+                "call"
+              ]
+            },
+            "then": {
+              "not": {
+                "required": [
+                  "run_timeout_ms"
+                ]
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "call": {
+                  "properties": {
+                    "background": {
+                      "const": true
+                    }
+                  },
+                  "required": [
+                    "background"
+                  ]
+                }
+              },
+              "required": [
+                "call"
+              ]
+            },
+            "then": {
+              "properties": {
+                "environment": {
+                  "properties": {
+                    "mode": {
+                      "const": "connect"
+                    }
+                  },
+                  "required": [
+                    "mode"
+                  ]
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "call": {
+                  "properties": {
+                    "type": {
+                      "const": "shell.run"
+                    }
+                  },
+                  "required": [
+                    "type"
+                  ]
+                }
+              },
+              "required": [
+                "call"
+              ]
+            },
+            "then": {
+              "properties": {
+                "environment": {
+                  "properties": {
+                    "mode": {
+                      "const": "connect"
+                    }
+                  },
+                  "required": [
+                    "mode"
+                  ]
+                }
+              }
+            }
+          }
+        ],
+        "description": "内部操作受理和追踪账本。SDK前台commands.run等待权威结果后投影SdkExecution，后台等待原命令启动；session.run_once隐藏环境创建和后续回收。"
+      },
+      "Placement": {
+        "type": "object",
+        "properties": {
+          "dispatch_issue": {
+            "type": "string",
+            "enum": [
+              "coverage",
+              "egressCoverage",
+              "resourceRecheck",
+              "outputUnsupported"
+            ],
+            "description": "已受理的尝试在命令登记前复核失败时记录原因。"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "unconfirmed",
+              "guestPending",
+              "ready"
+            ]
+          },
+          "manager_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "manager_revision": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "origin": {
+            "type": "string",
+            "enum": [
+              "created",
+              "attached"
+            ]
+          },
+          "node_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "backend_instance_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "backend_command_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "object_created_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "ready_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "recovered_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "state",
+          "manager_id",
+          "manager_revision",
+          "origin",
+          "node_id",
+          "backend_instance_id",
+          "backend_command_id",
+          "object_created_at",
+          "ready_at",
+          "recovered_at"
+        ],
+        "additionalProperties": false,
+        "description": "原生实例一经分配即绑定管理器、节点与原生标识。选定或默认管理器不可用时返回该原因，由调用方显式重选。"
+      },
+      "Execution": {
+        "type": "object",
+        "properties": {
+          "state": {
+            "type": "string",
+            "enum": [
+              "provisioning",
+              "running",
+              "succeeded",
+              "failed",
+              "unknown",
+              "cancelled"
+            ]
+          },
+          "cancel": {
+            "type": "string",
+            "enum": [
+              "none",
+              "requested",
+              "confirmed"
+            ]
+          },
+          "exit_code": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "ended_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "confirmed_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "receipt_source": {
+            "type": "string",
+            "enum": [
+              "none",
+              "executor",
+              "ssh",
+              "operator",
+              "control",
+              "policy"
+            ]
+          },
+          "started_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "duration_ms": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0,
+            "description": "执行耗时，以可确认的开始和结束回执计算。"
+          },
+          "run_deadline_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "deadline_reached_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "cancel_requested_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "cancel_confirmed_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "cancel_cause": {
+            "type": "string",
+            "enum": [
+              "run_timeout",
+              "operator",
+              "workspace_ttl"
+            ]
+          },
+          "remote_exit_confirmed": {
+            "type": "boolean"
+          },
+          "remote_exit_code": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "termination_reason": {
+            "type": "string",
+            "enum": [
+              "ssh_retries_exhausted"
+            ]
+          },
+          "ssh_recovery": {
+            "$ref": "#/components/schemas/SshRecovery"
+          },
+          "process_tree": {
+            "$ref": "#/components/schemas/ProcessTree"
+          },
+          "command_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "原执行器分配的命令ID。启动尚未确认或后端无查询能力时为空，SDK不能从操作号猜测它。"
+          }
+        },
+        "required": [
+          "state",
+          "cancel",
+          "exit_code",
+          "ended_at",
+          "confirmed_at",
+          "receipt_source",
+          "started_at",
+          "duration_ms"
+        ],
+        "additionalProperties": false,
+        "description": "exit_code 是 SDK/platform 对外结果。平台策略结案保留远端结果未知，迟到的原回执作为补证。started_at、ended_at、duration_ms 只表示可确认的运行时间。 具有进程树托管能力的普通命令确认整棵受管树退出后结案；纯SSH仍按原退出回执或独立的五轮超时策略处理。后台服务就绪后仍为running，最终退出或停止有独立回执。",
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "termination_reason": {
+                  "const": "ssh_retries_exhausted"
+                }
+              },
+              "required": [
+                "termination_reason"
+              ]
+            },
+            "then": {
+              "properties": {
+                "state": {
+                  "const": "failed"
+                },
+                "exit_code": {
+                  "const": 1
+                },
+                "receipt_source": {
+                  "const": "policy"
+                },
+                "remote_exit_code": {
+                  "type": "null"
+                },
+                "remote_exit_confirmed": {
+                  "const": false
+                },
+                "ended_at": {
+                  "type": "null"
+                },
+                "duration_ms": {
+                  "type": "null"
+                },
+                "ssh_recovery": {
+                  "properties": {
+                    "attempts": {
+                      "type": "array",
+                      "minItems": 5,
+                      "maxItems": 5,
+                      "items": {
+                        "properties": {
+                          "result": {
+                            "const": "timed_out"
+                          }
+                        }
+                      }
+                    }
+                  },
+                  "required": [
+                    "attempts"
+                  ]
+                }
+              },
+              "required": [
+                "exit_code",
+                "receipt_source",
+                "remote_exit_confirmed",
+                "remote_exit_code",
+                "ssh_recovery"
+              ]
+            }
+          }
+        ]
+      },
+      "Release": {
+        "type": "object",
+        "properties": {
+          "state": {
+            "type": "string",
+            "enum": [
+              "held",
+              "pending",
+              "released",
+              "detached",
+              "retained"
+            ]
+          },
+          "requested_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "confirmed_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "state",
+          "requested_at",
+          "confirmed_at"
+        ],
+        "additionalProperties": false
+      },
+      "Stream": {
+        "type": "object",
+        "properties": {
+          "source": {
+            "type": "string",
+            "enum": [
+              "manager",
+              "executor",
+              "workspace",
+              "egress"
+            ]
+          },
+          "received": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "watermark": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "final": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0
+          },
+          "missing": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        },
+        "required": [
+          "source",
+          "received",
+          "watermark",
+          "final",
+          "missing"
+        ],
+        "additionalProperties": false
+      },
+      "Trace": {
+        "type": "object",
+        "properties": {
+          "trace_id": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{32}$"
+          },
+          "span_id": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{16}$"
+          },
+          "parent_span_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^[0-9a-f]{16}$"
+          },
+          "trace_flags": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{2}$"
+          }
+        },
+        "required": [
+          "trace_id",
+          "span_id",
+          "parent_span_id",
+          "trace_flags"
+        ],
+        "additionalProperties": false
+      },
+      "EvidenceRequirements": {
+        "type": "array",
+        "uniqueItems": true,
+        "items": {
+          "type": "string",
+          "enum": [
+            "workspace_diff",
+            "egress_destination"
+          ]
+        }
+      },
+      "EvidencePolicy": {
+        "type": "object",
+        "properties": {
+          "required_evidence": {
+            "$ref": "#/components/schemas/EvidenceRequirements"
+          }
+        },
+        "required": [
+          "required_evidence"
+        ],
+        "additionalProperties": false,
+        "description": "普通项目默认空数组。项目与本次调用的要求合并检查，执行者不能在调用中降低项目要求。"
+      },
+      "CoverageGap": {
+        "type": "object",
+        "properties": {
+          "source": {
+            "type": "string",
+            "enum": [
+              "workspace",
+              "egress"
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "notInstrumented",
+              "unavailable",
+              "captureLimit"
+            ]
+          }
+        },
+        "required": [
+          "source",
+          "reason"
+        ],
+        "additionalProperties": false,
+        "description": "本次动作涉及的证据源未接入或暂不可用。已产生但尚未投递的事件由 streams 水位记录。"
+      },
+      "Projection": {
+        "type": "object",
+        "properties": {
+          "required_evidence": {
+            "$ref": "#/components/schemas/EvidenceRequirements",
+            "description": "受理时冻结的项目与调用要求并集。"
+          },
+          "coverage_gaps": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CoverageGap"
+            },
+            "description": "可确认的来源缺口。无此字段的历史记录表示未记录当时的覆盖判定。"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "gap",
+              "complete",
+              "conflict",
+              "partial"
+            ]
+          },
+          "streams": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Stream"
+            }
+          }
+        },
+        "required": [
+          "state",
+          "streams"
+        ],
+        "additionalProperties": false
+      },
+      "Operation": {
+        "type": "object",
+        "properties": {
+          "operation_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "attempt_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "project_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "session_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "sandbox_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "idempotency_key": {
+            "type": "string",
+            "minLength": 1
+          },
+          "trace": {
+            "$ref": "#/components/schemas/Trace"
+          },
+          "placement": {
+            "$ref": "#/components/schemas/Placement"
+          },
+          "execution": {
+            "$ref": "#/components/schemas/Execution"
+          },
+          "release": {
+            "$ref": "#/components/schemas/Release"
+          },
+          "evidence": {
+            "$ref": "#/components/schemas/Projection"
+          },
+          "queue": {
+            "$ref": "#/components/schemas/QueueReceipt"
+          },
+          "operation_name": {
+            "type": "string"
+          },
+          "session_labels": {
+            "$ref": "#/components/schemas/Labels"
+          },
+          "labels": {
+            "$ref": "#/components/schemas/Labels"
+          },
+          "accepted_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "workspace_source": {
+            "$ref": "#/components/schemas/SourceReceipt"
+          },
+          "outputs": {
+            "$ref": "#/components/schemas/OperationOutputs"
+          },
+          "retention": {
+            "$ref": "#/components/schemas/SessionRetention"
+          },
+          "shell_session_id": {
+            "type": "string",
+            "minLength": 1,
+            "description": "本次执行使用的原ShellID，对应Call.shell.run.shell_session_id。"
+          },
+          "sandbox_metadata": {
+            "$ref": "#/components/schemas/Metadata",
+            "description": "实际执行时冻结的沙箱metadata，之后编辑当前实例不改写此快照。"
+          },
+          "concurrent_command_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "description": "执行区间内的本项目后台命令原生ID；确认共享宿主目录的其他项目只用shared-directory匿名标记。前后净变化不能独占归因。"
+          },
+          "application_health": {
+            "type": "object",
+            "properties": {
+              "port": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 65535
+              },
+              "path": {
+                "type": "string",
+                "minLength": 1
+              },
+              "state": {
+                "type": "string",
+                "enum": [
+                  "unknown",
+                  "starting",
+                  "healthy",
+                  "unhealthy"
+                ]
+              }
+            },
+            "required": [
+              "port",
+              "path",
+              "state"
+            ],
+            "additionalProperties": false,
+            "description": "可选HTTP应用探测，独立于命令running/exitCode，不决定后台启动接口是否返回。"
+          }
+        },
+        "required": [
+          "operation_id",
+          "attempt_id",
+          "project_id",
+          "session_id",
+          "sandbox_id",
+          "idempotency_key",
+          "trace",
+          "placement",
+          "execution",
+          "release",
+          "evidence",
+          "operation_name",
+          "session_labels",
+          "labels",
+          "accepted_at"
+        ],
+        "additionalProperties": false
+      },
+      "Event": {
+        "type": "object",
+        "properties": {
+          "event_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "operation_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "attempt_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "manager",
+              "executor",
+              "workspace",
+              "egress"
+            ]
+          },
+          "source_seq": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "placement",
+              "command",
+              "fileRequest",
+              "file",
+              "network",
+              "output",
+              "exit"
+            ]
+          },
+          "occurred_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "summary": {
+            "type": "string"
+          },
+          "artifact_sha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "egress_decision": {
+            "type": "string",
+            "enum": [
+              "allow",
+              "deny"
+            ]
+          },
+          "file_preview": {
+            "type": "object",
+            "properties": {
+              "path": {
+                "type": "string"
+              },
+              "before": {
+                "type": "string"
+              },
+              "after": {
+                "type": "string"
+              },
+              "truncated": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "path",
+              "before",
+              "after",
+              "truncated"
+            ],
+            "additionalProperties": false,
+            "description": "仅用于已校验、允许展示的文件版本。截断标识描述预览范围，完整材料的摘要见 artifact_sha256。"
+          },
+          "binary_change": {
+            "type": "object",
+            "properties": {
+              "before_bytes": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 0
+              },
+              "after_bytes": {
+                "type": "integer",
+                "minimum": 0
+              }
+            },
+            "required": [
+              "before_bytes",
+              "after_bytes"
+            ],
+            "additionalProperties": false
+          },
+          "text_capture": {
+            "$ref": "#/components/schemas/TextCapture"
+          }
+        },
+        "required": [
+          "event_id",
+          "operation_id",
+          "attempt_id",
+          "source",
+          "source_seq",
+          "kind",
+          "occurred_at",
+          "summary"
+        ],
+        "additionalProperties": false
+      },
+      "EvidencePage": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Event"
+            }
+          },
+          "projection": {
+            "$ref": "#/components/schemas/Projection"
+          },
+          "next_cursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "items",
+          "projection",
+          "next_cursor"
+        ],
+        "additionalProperties": false
+      },
+      "ManagerCapabilities": {
+        "type": "object",
+        "properties": {
+          "manager_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "verified_runtimes": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "local",
+                "docker",
+                "kubernetes",
+                "gvisor",
+                "kata",
+                "ssh",
+                "firecracker",
+                "windows"
+              ]
+            }
+          },
+          "adapter": {
+            "type": "string",
+            "enum": [
+              "native",
+              "opensandbox"
+            ]
+          },
+          "minimum_resources": {
+            "$ref": "#/components/schemas/Size"
+          },
+          "template_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "fixed_shape": {
+            "$ref": "#/components/schemas/Size"
+          },
+          "capture_by_runtime": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "runtime": {
+                  "type": "string",
+                  "enum": [
+                    "local",
+                    "docker",
+                    "kubernetes",
+                    "gvisor",
+                    "kata",
+                    "ssh",
+                    "firecracker",
+                    "windows"
+                  ]
+                },
+                "workspace_diff": {
+                  "type": "boolean"
+                },
+                "egress_destination": {
+                  "type": "boolean"
+                },
+                "query_command": {
+                  "type": "boolean"
+                },
+                "output_files": {
+                  "type": "boolean"
+                },
+                "enforced_run_timeout": {
+                  "type": "boolean"
+                },
+                "workspace_sources": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "enum": [
+                      "worktree",
+                      "git",
+                      "in_place"
+                    ]
+                  },
+                  "description": "在此目标上可验证的代码来源。单纯 SSH 命令通道仅支持已有目录；导入副本须有可用的文件传输或检出路径。"
+                },
+                "managed_services": {
+                  "type": "boolean",
+                  "description": "验证就绪探测、原生句柄查询和进程树停止能力。"
+                },
+                "enforce_network_policy": {
+                  "type": "boolean"
+                },
+                "persistent_shell": {
+                  "type": "boolean",
+                  "description": "具备原生驻留Bash会话和关闭能力，不由仅命令通道推定。"
+                }
+              },
+              "required": [
+                "runtime",
+                "workspace_diff",
+                "egress_destination",
+                "query_command"
+              ]
+            },
+            "description": "按已验证的配置报告能力。具体作业仍要核对所选节点或来宾的来源。"
+          }
+        },
+        "required": [
+          "manager_id",
+          "revision",
+          "verified_runtimes",
+          "adapter"
+        ],
+        "additionalProperties": false
+      },
+      "CreateEnvironment": {
+        "type": "object",
+        "properties": {
+          "required_evidence": {
+            "$ref": "#/components/schemas/EvidenceRequirements",
+            "description": "首次创建时可一并预检所需采集能力。后续每次操作独立执行准入。"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "environment": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Target"
+              },
+              {
+                "not": {
+                  "properties": {
+                    "mode": {
+                      "const": "connect"
+                    }
+                  },
+                  "required": [
+                    "mode"
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        "required": [
+          "name",
+          "environment"
+        ],
+        "additionalProperties": false,
+        "description": "创建或接入可复用实例。mode=connect 引用已有实例，只用于提交操作。"
+      },
+      "Environment": {
+        "type": "object",
+        "properties": {
+          "sandbox_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "project_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "manager_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "origin": {
+            "type": "string",
+            "enum": [
+              "created",
+              "attached"
+            ]
+          },
+          "backend_instance_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "provisioning",
+              "running",
+              "paused",
+              "draining",
+              "terminated"
+            ]
+          },
+          "expires_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "release": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/EnvironmentReleaseReceipt"
+              }
+            ],
+            "description": "Null until release is requested; otherwise the original release receipt. GET is read-only."
+          },
+          "workspace_source": {
+            "$ref": "#/components/schemas/SourceReceipt"
+          },
+          "network": {
+            "$ref": "#/components/schemas/NetworkPolicy"
+          },
+          "metadata": {
+            "$ref": "#/components/schemas/Metadata"
+          }
+        },
+        "required": [
+          "sandbox_id",
+          "project_id",
+          "manager_id",
+          "origin",
+          "backend_instance_id",
+          "state",
+          "expires_at",
+          "release"
+        ],
+        "additionalProperties": false
+      },
+      "Error": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "message": {
+            "type": "object",
+            "properties": {
+              "zh": {
+                "type": "string"
+              },
+              "en": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "zh",
+              "en"
+            ],
+            "additionalProperties": false
+          },
+          "request_id": {
+            "type": "string",
+            "description": "可追索的服务端准入拒绝请求号。身份未确认时省略。"
+          }
+        },
+        "required": [
+          "code",
+          "message"
+        ],
+        "additionalProperties": false
+      },
+      "Reconcile": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "placement",
+              "exit",
+              "cancellation",
+              "release"
+            ]
+          },
+          "evidence_ref": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "kind"
+        ],
+        "additionalProperties": false,
+        "description": "核对原身份的已有回执。SSH 超时次数由连接器和服务端持久记录，不能让调用方手填远端退出码。"
+      },
+      "EvidenceBatch": {
+        "type": "object",
+        "properties": {
+          "operation_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "events": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Event"
+            }
+          },
+          "final_seq": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "required_artifacts": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            }
+          }
+        },
+        "required": [
+          "operation_id",
+          "events"
+        ],
+        "additionalProperties": false,
+        "description": "同一来源可以先后提交数据和尾标。幂等重投复用 event_id 和 source_seq；同序号内容冲突必须返回冲突。"
+      },
+      "AuthoritativeReceipt": {
+        "type": "object",
+        "description": "执行器或提供方适配器发布经认证的原始回执。项目身份、派发尝试、租约代次和后端标识都必须匹配；旧代次不得释放新预留。 SSH 退出须匹配绑定的原通道。策略失败只由控制面根据探测结果产生，不能伪装为执行器回执。",
+        "additionalProperties": false,
+        "properties": {
+          "project_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "operation_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "attempt_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "manager_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "sandbox_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "lease_generation": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "placement",
+              "guest_ready",
+              "command_registered",
+              "exit",
+              "release"
+            ]
+          },
+          "occurred_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "backend_instance_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "backend_command_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "node_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "succeeded",
+              "failed",
+              "cancelled"
+            ]
+          },
+          "exit_code": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "release_state": {
+            "type": "string",
+            "enum": [
+              "released",
+              "detached"
+            ]
+          },
+          "ssh_channel_id": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "project_id",
+          "operation_id",
+          "attempt_id",
+          "manager_id",
+          "sandbox_id",
+          "lease_generation",
+          "kind",
+          "occurred_at"
+        ],
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "kind": {
+                  "const": "exit"
+                }
+              }
+            },
+            "then": {
+              "required": [
+                "outcome",
+                "exit_code"
+              ]
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "kind": {
+                  "const": "release"
+                }
+              }
+            },
+            "then": {
+              "required": [
+                "backend_instance_id",
+                "release_state"
+              ]
+            }
+          }
+        ]
+      },
+      "QueueReceipt": {
+        "type": "object",
+        "properties": {
+          "operation_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "idempotency_key": {
+            "type": "string",
+            "minLength": 1
+          },
+          "project_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "session_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "sandbox_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "waiting",
+              "dispatched",
+              "cancelled",
+              "timedOut",
+              "blocked"
+            ]
+          },
+          "enqueued_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "wait_deadline": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "finished_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "blocked_by_operation_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "reason_code": {
+            "type": "string"
+          },
+          "operation_name": {
+            "type": "string"
+          },
+          "session_labels": {
+            "$ref": "#/components/schemas/Labels"
+          },
+          "labels": {
+            "$ref": "#/components/schemas/Labels"
+          },
+          "required_evidence_at_acceptance": {
+            "$ref": "#/components/schemas/EvidenceRequirements",
+            "description": "入队受理时冻结的最低证据要求。派发时与当前项目要求合并，不能降级已承诺的采集能力。"
+          },
+          "declared_outputs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DeclaredOutput"
+            }
+          },
+          "run_timeout_ms": {
+            "type": "integer",
+            "minimum": 1000,
+            "maximum": 86400000
+          },
+          "retention": {
+            "$ref": "#/components/schemas/SessionRetention"
+          },
+          "network_at_acceptance": {
+            "$ref": "#/components/schemas/NetworkPolicy",
+            "description": "受理入队时冻结的网络限制。派发时与当前策略取更严格结果，不能放宽受理时的明确限制。"
+          }
+        },
+        "required": [
+          "operation_id",
+          "idempotency_key",
+          "project_id",
+          "session_id",
+          "sandbox_id",
+          "state",
+          "enqueued_at",
+          "wait_deadline",
+          "finished_at",
+          "blocked_by_operation_id",
+          "operation_name",
+          "session_labels",
+          "labels",
+          "required_evidence_at_acceptance",
+          "network_at_acceptance"
+        ],
+        "additionalProperties": false,
+        "description": "排队的操作享有稳定 ID。finished_at 是离开队列的时刻，只有实际派发后才有命令回执和执行耗时。"
+      },
+      "AcceptedOperation": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/Operation"
+          },
+          {
+            "$ref": "#/components/schemas/QueueReceipt"
+          }
+        ]
+      },
+      "RejectedRequest": {
+        "type": "object",
+        "properties": {
+          "intent": {
+            "type": "string",
+            "enum": [
+              "dispatch",
+              "check"
+            ],
+            "default": "dispatch"
+          },
+          "request_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "project_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "session_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "idempotency_key": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "source": {
+            "const": "platform"
+          },
+          "state": {
+            "const": "rejected"
+          },
+          "received_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "reason_code": {
+            "type": "string",
+            "minLength": 1
+          },
+          "operation_name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "sandbox_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "manager_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "blocked_by_operation_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "session_labels": {
+            "$ref": "#/components/schemas/Labels"
+          },
+          "labels": {
+            "$ref": "#/components/schemas/Labels"
+          },
+          "retention": {
+            "$ref": "#/components/schemas/SessionRetention"
+          }
+        },
+        "required": [
+          "request_id",
+          "project_id",
+          "source",
+          "state",
+          "received_at",
+          "reason_code"
+        ],
+        "additionalProperties": false
+      },
+      "StepKeyReceipt": {
+        "type": "object",
+        "properties": {
+          "operation": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Operation"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "queue": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/QueueReceipt"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "rejections": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RejectedRequest"
+            }
+          }
+        },
+        "required": [
+          "operation",
+          "queue",
+          "rejections"
+        ],
+        "additionalProperties": false,
+        "not": {
+          "properties": {
+            "operation": {
+              "type": "object"
+            },
+            "queue": {
+              "type": "object"
+            }
+          }
+        },
+        "description": "没有匹配项时 operation 和 queue 均为空，rejections 为空数组。重新提交获准后，既有拒绝仍可查。"
+      },
+      "SessionActivity": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "const": "operation"
+              },
+              "receipt": {
+                "$ref": "#/components/schemas/Operation"
+              }
+            },
+            "required": [
+              "kind",
+              "receipt"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "const": "queue"
+              },
+              "receipt": {
+                "$ref": "#/components/schemas/QueueReceipt"
+              }
+            },
+            "required": [
+              "kind",
+              "receipt"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "const": "rejection"
+              },
+              "receipt": {
+                "$ref": "#/components/schemas/RejectedRequest"
+              }
+            },
+            "required": [
+              "kind",
+              "receipt"
+            ],
+            "additionalProperties": false
+          }
+        ]
+      },
+      "TimelineEvent": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "admitted",
+                  "queued",
+                  "dispatched",
+                  "queueEnded",
+                  "rejected",
+                  "outcomeConfirmed"
+                ]
+              },
+              "record_id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "occurred_at": {
+                "type": "string",
+                "format": "date-time"
+              }
+            },
+            "required": [
+              "kind",
+              "record_id",
+              "occurred_at"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "const": "evidence"
+              },
+              "event": {
+                "$ref": "#/components/schemas/Event"
+              }
+            },
+            "required": [
+              "kind",
+              "event"
+            ],
+            "additionalProperties": false
+          }
+        ]
+      },
+      "SessionTimelinePage": {
+        "type": "object",
+        "properties": {
+          "project_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "session_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "title": {
+            "type": "string"
+          },
+          "summary": {
+            "type": "object",
+            "properties": {
+              "workspaces": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "observed_files": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "failed_operations": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "executed_operations": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "rejected_requests": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "waiting_calls": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "requests": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "elapsed_ms": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "peak_concurrency": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "changed_files": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "sandbox_id": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "path": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "sandbox_id",
+                    "path"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "workspaces",
+              "observed_files",
+              "failed_operations",
+              "executed_operations",
+              "rejected_requests",
+              "waiting_calls",
+              "requests",
+              "elapsed_ms",
+              "peak_concurrency",
+              "changed_files"
+            ],
+            "additionalProperties": false
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SessionActivity"
+            }
+          },
+          "next_cursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "events": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TimelineEvent"
+            }
+          },
+          "retention": {
+            "$ref": "#/components/schemas/SessionRetention"
+          }
+        },
+        "required": [
+          "project_id",
+          "session_id",
+          "title",
+          "summary",
+          "items",
+          "next_cursor",
+          "events"
+        ],
+        "additionalProperties": false,
+        "description": "汇总覆盖全会话。events 按发生时间、同来源序号及稳定身份排序，items 提供本页事件对应的操作、等待或拒绝上下文。请求视图按请求分页，events 为空。查询不触发派发。"
+      },
+      "SourceManifest": {
+        "type": "object",
+        "properties": {
+          "base_commit": {
+            "type": "string",
+            "pattern": "^(?:[0-9a-f]{40}|[0-9a-f]{64})$"
+          },
+          "files": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "path": {
+                  "type": "string",
+                  "minLength": 1,
+                  "pattern": "^(?![A-Za-z]:|/)(?!.*(?:^|/)(?:\\.|\\.\\.)(?:/|$))(?!.*//)(?!.*[\\\\*?\\u0000-\\u001F\\u007F])(?!.*\\/$).+$",
+                  "description": "从工作区根目录开始的准确文件路径。使用 / 分隔，路径首尾没有空白。"
+                },
+                "size_bytes": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "sha256": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{64}$"
+                },
+                "tracking": {
+                  "type": "string",
+                  "enum": [
+                    "tracked",
+                    "selected_untracked"
+                  ]
+                }
+              },
+              "required": [
+                "path",
+                "size_bytes",
+                "sha256",
+                "tracking"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "session_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_.-]{1,64}$"
+          }
+        },
+        "required": [
+          "files",
+          "session_id"
+        ],
+        "additionalProperties": false
+      },
+      "UploadedSource": {
+        "type": "object",
+        "properties": {
+          "source_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "project_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "tree_sha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "file_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "base_commit": {
+            "type": "string",
+            "pattern": "^(?:[0-9a-f]{40}|[0-9a-f]{64})$"
+          },
+          "retention": {
+            "$ref": "#/components/schemas/SessionRetention"
+          },
+          "session_id": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "source_id",
+          "project_id",
+          "tree_sha256",
+          "file_count",
+          "session_id"
+        ],
+        "additionalProperties": false
+      },
+      "CopiedWorkspaceSource": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "const": "worktree"
+              },
+              "source_id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "tree_sha256": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{64}$"
+              }
+            },
+            "required": [
+              "kind",
+              "source_id",
+              "tree_sha256"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "const": "git"
+              },
+              "repository": {
+                "type": "string",
+                "minLength": 1
+              },
+              "commit": {
+                "type": "string",
+                "pattern": "^(?:[0-9a-f]{40}|[0-9a-f]{64})$"
+              },
+              "credential_ref": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": [
+              "kind",
+              "repository",
+              "commit"
+            ],
+            "additionalProperties": false
+          }
+        ],
+        "description": "SDK 将本机工作树冻结并上传。Git 按完整提交对象取得代码。创建键绑定不可变来源。"
+      },
+      "BoundWorkspaceSource": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/CopiedWorkspaceSource"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "const": "in_place"
+              },
+              "directory": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": [
+              "kind",
+              "directory"
+            ],
+            "additionalProperties": false
+          }
+        ],
+        "description": "in_place 用于获准接入的工作站或 SSH 目标上的已有目录。"
+      },
+      "SourceReceipt": {
+        "type": "object",
+        "properties": {
+          "source": {
+            "$ref": "#/components/schemas/BoundWorkspaceSource"
+          },
+          "baseline_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "file_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "isolated_copy",
+              "in_place"
+            ]
+          },
+          "retention": {
+            "$ref": "#/components/schemas/SessionRetention"
+          }
+        },
+        "required": [
+          "source",
+          "baseline_id",
+          "file_count",
+          "mode"
+        ],
+        "additionalProperties": false,
+        "description": "打开时冻结的源码来源。运行中后台服务与前台命令共享该工作区，显式文件API回执按实际提交版本说明变化。"
+      },
+      "DeclaredOutput": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^(?![A-Za-z]:|/)(?!.*(?:^|/)(?:\\.|\\.\\.)(?:/|$))(?!.*//)(?!.*[\\\\*?\\u0000-\\u001F\\u007F])(?!.*\\/$).+$",
+            "description": "从工作区根目录开始的准确文件路径。使用 / 分隔，路径首尾没有空白。"
+          },
+          "required": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "path",
+          "required"
+        ],
+        "additionalProperties": false
+      },
+      "OutputReceipt": {
+        "type": "object",
+        "properties": {
+          "output_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "operation_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "path": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^(?![A-Za-z]:|/)(?!.*(?:^|/)(?:\\.|\\.\\.)(?:/|$))(?!.*//)(?!.*[\\\\*?\\u0000-\\u001F\\u007F])(?!.*\\/$).+$",
+            "description": "从工作区根目录开始的准确文件路径。使用 / 分隔，路径首尾没有空白。"
+          },
+          "required": {
+            "type": "boolean"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "staged",
+              "ready",
+              "missing",
+              "failed"
+            ]
+          },
+          "size_bytes": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0
+          },
+          "sha256": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "staged_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "ready_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "reason_code": {
+            "type": "string",
+            "enum": [
+              "file_missing",
+              "file_transport_unavailable",
+              "not_started",
+              "capture_unconfirmed",
+              "staging_failed",
+              "hash_unavailable",
+              "storage_full",
+              "file_too_large"
+            ]
+          },
+          "retention": {
+            "$ref": "#/components/schemas/SessionRetention"
+          },
+          "estimated_bytes": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0
+          },
+          "reserved_bytes": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "settled_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "首次取得文件或交付明确结果的时刻，用于整条会话的最后活动计算。"
+          }
+        },
+        "required": [
+          "output_id",
+          "operation_id",
+          "path",
+          "required",
+          "status",
+          "size_bytes",
+          "sha256",
+          "staged_at",
+          "ready_at"
+        ],
+        "additionalProperties": false
+      },
+      "OperationOutputs": {
+        "type": "object",
+        "properties": {
+          "operation_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "project_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "none",
+              "pending",
+              "ready",
+              "partial",
+              "failed"
+            ]
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OutputReceipt"
+            }
+          },
+          "retention": {
+            "$ref": "#/components/schemas/SessionRetention"
+          }
+        },
+        "required": [
+          "operation_id",
+          "project_id",
+          "status",
+          "items"
+        ],
+        "additionalProperties": false
+      },
+      "SshReceiptProbe": {
+        "type": "object",
+        "properties": {
+          "number": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 5
+          },
+          "started_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "deadline": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "finished_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "result": {
+            "type": "string",
+            "enum": [
+              "checking",
+              "timed_out",
+              "found"
+            ]
+          }
+        },
+        "required": [
+          "number",
+          "started_at",
+          "deadline",
+          "finished_at",
+          "result"
+        ],
+        "additionalProperties": false
+      },
+      "SshRecovery": {
+        "type": "object",
+        "properties": {
+          "channel_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "lost_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "next_check_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "attempts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SshReceiptProbe"
+            },
+            "maxItems": 5
+          },
+          "late_receipt": {
+            "type": "object",
+            "properties": {
+              "channel_id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "exit_code": {
+                "type": "integer"
+              },
+              "observed_at": {
+                "type": "string",
+                "format": "date-time"
+              }
+            },
+            "required": [
+              "channel_id",
+              "exit_code",
+              "observed_at"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "channel_id",
+          "lost_at",
+          "next_check_at",
+          "attempts"
+        ],
+        "additionalProperties": false
+      },
+      "SessionRetention": {
+        "type": "object",
+        "properties": {
+          "days": {
+            "const": 7
+          },
+          "last_activity_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "expires_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "active": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "days",
+          "last_activity_at",
+          "expires_at",
+          "active"
+        ],
+        "additionalProperties": false,
+        "description": "同项目会话的所有记录、正文、版本及完整产物共用统一到期时间。最后真实提交或状态推进之后7天。查询、下载、幂等查回和重复投递不续期。仍在执行/排队时完成生命周期；终态但投递停滞仍会到期。"
+      },
+      "OutputStoragePolicy": {
+        "type": "object",
+        "properties": {
+          "limit_bytes": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "default": 1073741824
+          },
+          "max_file_bytes": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "default": 268435456
+          }
+        },
+        "required": [
+          "limit_bytes",
+          "max_file_bytes"
+        ],
+        "additionalProperties": false
+      },
+      "CaptureLimits": {
+        "type": "object",
+        "properties": {
+          "stdout_bytes": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "default": 65536
+          },
+          "optional_diff_bytes": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "default": 262144
+          }
+        },
+        "required": [
+          "stdout_bytes",
+          "optional_diff_bytes"
+        ],
+        "additionalProperties": false
+      },
+      "OutputStorageUsage": {
+        "type": "object",
+        "properties": {
+          "used_bytes": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "reserved_bytes": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "available_bytes": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "used_bytes",
+          "reserved_bytes",
+          "available_bytes"
+        ],
+        "additionalProperties": false
+      },
+      "ProjectStorageSettings": {
+        "type": "object",
+        "properties": {
+          "output_storage": {
+            "$ref": "#/components/schemas/OutputStoragePolicy"
+          },
+          "capture_limits": {
+            "$ref": "#/components/schemas/CaptureLimits"
+          }
+        },
+        "required": [
+          "output_storage",
+          "capture_limits"
+        ],
+        "additionalProperties": false
+      },
+      "ProjectStorageOverview": {
+        "type": "object",
+        "properties": {
+          "output_storage": {
+            "$ref": "#/components/schemas/OutputStoragePolicy"
+          },
+          "capture_limits": {
+            "$ref": "#/components/schemas/CaptureLimits"
+          },
+          "usage": {
+            "$ref": "#/components/schemas/OutputStorageUsage"
+          },
+          "retention_days": {
+            "const": 7
+          }
+        },
+        "required": [
+          "output_storage",
+          "capture_limits",
+          "usage",
+          "retention_days"
+        ],
+        "additionalProperties": false
+      },
+      "TextCapture": {
+        "type": "object",
+        "properties": {
+          "original_bytes": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "retained_bytes": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "truncated": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "original_bytes",
+          "retained_bytes",
+          "truncated"
+        ],
+        "additionalProperties": false
+      },
+      "NetworkPolicy": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "mode": {
+                "const": "inherit"
+              }
+            },
+            "required": [
+              "mode"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "mode": {
+                "const": "deny"
+              }
+            },
+            "required": [
+              "mode"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "mode": {
+                "const": "allowlist"
+              },
+              "hosts": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 253,
+                  "pattern": "^(?:[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?\\.)+[A-Za-z][A-Za-z0-9-]*$"
+                },
+                "minItems": 1,
+                "uniqueItems": true
+              }
+            },
+            "required": [
+              "mode",
+              "hosts"
+            ],
+            "additionalProperties": false
+          }
+        ],
+        "description": "默认继承目标网络。创建时继承所选模板或快照的策略，当前项目、实例和调用限制取交集；调用的inherit不能撤销既有明确限制。管理员对空闲实例的明确编辑可替换实例设置。仅在执行器能够落实所请求规则时受理。"
+      },
+      "ProcessTree": {
+        "type": "object",
+        "properties": {
+          "command_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "root_exited_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "root_exit_code": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "remaining_descendants": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0
+          },
+          "group_exit_confirmed": {
+            "type": "boolean"
+          },
+          "group_exited_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "command_id",
+          "root_exited_at",
+          "root_exit_code",
+          "remaining_descendants",
+          "group_exit_confirmed",
+          "group_exited_at"
+        ],
+        "additionalProperties": false
+      },
+      "OperationPage": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Operation"
+            }
+          },
+          "next_cursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "items",
+          "next_cursor"
+        ]
+      },
+      "SdkExecutionError": {
+        "type": "object",
+        "description": "Structured nonzero result, not an SDK exception. Messages contain Chinese and English. Policy exit 1 does not prove a remote failure.",
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "type": "string",
+            "minLength": 1
+          },
+          "message": {
+            "type": "string"
+          },
+          "source": {
+            "enum": [
+              "executor",
+              "ssh_receipt",
+              "policy"
+            ]
+          },
+          "remote_exit_confirmed": {
+            "type": "boolean"
+          },
+          "remote_exit_code": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "code",
+          "message",
+          "source",
+          "remote_exit_confirmed",
+          "remote_exit_code"
+        ],
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "source": {
+                  "const": "policy"
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "remote_exit_confirmed": {
+                  "const": false
+                },
+                "remote_exit_code": {
+                  "type": "null"
+                }
+              }
+            }
+          }
+        ]
+      },
+      "SdkOutputFile": {
+        "type": "object",
+        "description": "",
+        "additionalProperties": false,
+        "properties": {
+          "path": {
+            "type": "string",
+            "minLength": 1
+          },
+          "required": {
+            "type": "boolean"
+          },
+          "status": {
+            "enum": [
+              "pending",
+              "staged",
+              "ready",
+              "missing",
+              "failed"
+            ]
+          },
+          "size": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0
+          },
+          "sha256": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "reason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "path",
+          "required",
+          "status",
+          "size",
+          "sha256",
+          "reason"
+        ]
+      },
+      "SdkOutputs": {
+        "type": "object",
+        "description": "SDK output handle snapshot. list(), wait(), download(path) hide operation/attempt/output IDs. No first-file failure abort. wait settles all files, defaults to 30 seconds of local observation; timeout carries this snapshot and never cancels work.",
+        "additionalProperties": false,
+        "properties": {
+          "state": {
+            "enum": [
+              "none",
+              "pending",
+              "ready",
+              "partial",
+              "failed"
+            ]
+          },
+          "settled": {
+            "type": "boolean"
+          },
+          "files": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SdkOutputFile"
+            }
+          }
+        },
+        "required": [
+          "state",
+          "settled",
+          "files"
+        ],
+        "x-sdk-methods": {
+          "list": "Read latest original-scoped snapshot without renewing retention.",
+          "wait": "Return all per-file terminal delivery states; a delivery failure is data. Local timeout/abort affects only this observer.",
+          "download(path)": "Return SdkOutputDownload; verify size and SHA-256. Missing/failed/integrity status belongs to this file; other ready files stay downloadable."
+        }
+      },
+      "SdkOutputDownload": {
+        "type": "object",
+        "description": "SDK-only per-file result; bytes are native bytes in language SDKs, base64 only in JSON projections.",
+        "additionalProperties": false,
+        "properties": {
+          "path": {
+            "type": "string",
+            "minLength": 1
+          },
+          "required": {
+            "type": "boolean"
+          },
+          "status": {
+            "enum": [
+              "pending",
+              "staged",
+              "ready",
+              "missing",
+              "failed"
+            ]
+          },
+          "size": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0
+          },
+          "sha256": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "reason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "download_status": {
+            "enum": [
+              "downloaded",
+              "unavailable",
+              "failed"
+            ]
+          },
+          "bytes": {
+            "type": "string",
+            "contentEncoding": "base64",
+            "x-sdk-type": "bytes"
+          }
+        },
+        "required": [
+          "path",
+          "required",
+          "status",
+          "size",
+          "sha256",
+          "reason",
+          "download_status"
+        ],
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "download_status": {
+                  "const": "downloaded"
+                }
+              }
+            },
+            "then": {
+              "required": [
+                "bytes"
+              ],
+              "properties": {
+                "status": {
+                  "const": "ready"
+                }
+              }
+            }
+          }
+        ]
+      },
+      "SdkWaitOpts": {
+        "type": "object",
+        "description": "Local observation options for outputs/release wait. Language SDKs use native duration naming. Canceling the local reader does not cancel upload, command execution or backend release.",
+        "additionalProperties": false,
+        "properties": {
+          "client_wait_timeout_ms": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 2147483647,
+            "default": 30000,
+            "x-sdk-local-only": true
+          }
+        },
+        "required": []
+      },
+      "EnvironmentReleaseReceipt": {
+        "type": "object",
+        "description": "Box-wide durable release receipt, shared by UI, DELETE, SDK kill/destroy. All business sessions on this box are affected; other boxes and user-owned physical hosts are preserved. Pending reserves capacity. Pure SSH detach may be confirmed while command_stop_confirmed=false.",
+        "additionalProperties": false,
+        "properties": {
+          "project_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "sandbox_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "action": {
+            "enum": [
+              "delete",
+              "detach"
+            ]
+          },
+          "state": {
+            "enum": [
+              "pending",
+              "confirmed"
+            ]
+          },
+          "requested_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "confirmed_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "affected_operations": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "uniqueItems": true
+          },
+          "cancelled_queue": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "uniqueItems": true
+          },
+          "pending_operations": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "uniqueItems": true
+          },
+          "command_stop_confirmed": {
+            "type": "boolean"
+          },
+          "reason": {
+            "enum": [
+              null,
+              "commands_pending",
+              "evidence_staging",
+              "backend_unavailable",
+              "identity_mismatch"
+            ]
+          }
+        },
+        "required": [
+          "project_id",
+          "sandbox_id",
+          "action",
+          "state",
+          "requested_at",
+          "confirmed_at",
+          "affected_operations",
+          "cancelled_queue",
+          "pending_operations",
+          "command_stop_confirmed",
+          "reason"
+        ],
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "state": {
+                  "const": "pending"
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "confirmed_at": {
+                  "type": "null"
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "state": {
+                  "const": "confirmed"
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "confirmed_at": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "pending_operations": {
+                  "maxItems": 0
+                },
+                "reason": {
+                  "type": "null"
+                }
+              }
+            }
+          }
+        ]
+      }
+    }
+  },
+  "x-sdk-errors": {
+    "execution-result": "Confirmed nonzero returns SdkExecution.error; SDK error channel remains empty. SSH policy terminal has explicit policy/unknown-remote provenance.",
+    "exceptions": [
+      "InvalidArgument",
+      "InvocationRejected",
+      "UnsupportedCapability",
+      "TransportError",
+      "OutcomeUnconfirmed",
+      "ClientWaitTimeout"
+    ],
+    "delivery-result": "Known missing/failed output and checksum failure are per-file data; return all statuses and continue downloading ready siblings.",
+    "ClientWaitTimeout": "Carries only known IDs and latest observation snapshot; never redispatch, interrupt, renew retention or release remotely."
+  }
+}

@@ -1,0 +1,65 @@
+.output-storage-view,
+.output-storage-view form {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+.output-storage-view .sb-panel > p,
+.output-storage-view .sb-footer-actions small {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.55;
+}
+.output-storage-view .sb-panel > p {
+  margin: 0;
+  padding: 4px 16px 14px;
+}
+.output-storage-metrics,
+.output-storage-fields {
+  display: grid;
+  gap: 12px;
+  padding: 2px 16px 12px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.output-storage-metrics {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.output-storage-metrics small,
+.output-storage-metrics strong {
+  display: block;
+  overflow-wrap: anywhere;
+}
+.output-storage-metrics small {
+  color: var(--muted);
+  font-size: 12px;
+}
+.output-storage-metrics strong {
+  font: 550 18px var(--mono);
+  padding-top: 4px;
+}
+.output-storage-view .sb-footer-actions {
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.output-storage-view .cp-input {
+  min-width: 0;
+  width: 100%;
+}
+@media (max-width: 600px) {
+  .output-storage-fields {
+    grid-template-columns: 1fr;
+  }
+  .output-storage-metrics {
+    gap: 7px;
+  }
+}
+@media (max-width: 700px) {
+  .project-detail-heading .sb-title .sb-actions {
+    flex-wrap: wrap;
+  }
+  .project-detail-heading .sb-title .sb-actions > .sb-action {
+    flex: 0 0 auto;
+    max-width: 100%;
+  }
+}

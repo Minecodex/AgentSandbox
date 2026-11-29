@@ -1,0 +1,86 @@
+.sb-output-fields {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+  justify-items: start;
+}
+.sb-output-fields legend {
+  font-weight: 600;
+  color: var(--ink);
+  margin-bottom: 8px;
+}
+.sb-output-field-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+}
+.sb-output-field-row input:not([type="checkbox"]) {
+  min-width: 0;
+  width: 100%;
+}
+.sb-output-field-row .sb-check {
+  white-space: nowrap;
+}
+.sb-panel.sb-outputs {
+  margin: 14px 0;
+}
+.sb-outputs .sb-cardhead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.sb-output {
+  border-top: 1px solid var(--sb-rule);
+  padding: 13px 17px;
+  min-width: 0;
+}
+.sb-output-head,
+.sb-output-meta,
+.sb-output-hash {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+}
+.sb-output-head > div {
+  flex: 1 1 145px;
+  min-width: 0;
+}
+.sb-output-head strong,
+.sb-output-head small {
+  display: block;
+  overflow-wrap: anywhere;
+}
+.sb-output-head small,
+.sb-output-meta,
+.sb-output-hash > span {
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+.sb-output-meta,
+.sb-output-hash {
+  margin-top: 7px;
+}
+.sb-output-hash code {
+  font-size: 0.76rem;
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+@media (max-width: 480px) {
+  .sb-output {
+    padding: 12px;
+  }
+  .sb-output-hash {
+    display: block;
+  }
+  .sb-output-hash code {
+    display: block;
+  }
+}

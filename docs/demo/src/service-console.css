@@ -1,0 +1,59 @@
+.sb-service-detail,
+.sb-service-detail .cp-padded > *,
+.sb-service-row > *,
+.sb-service-fields > * {
+  min-width: 0;
+}
+
+.sb-service-detail code,
+.sb-service-row,
+.sb-service-fields {
+  overflow-wrap: anywhere;
+}
+
+.sb-service-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.sb-service-list,
+.sb-service-fields {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.sb-concurrent-services {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.75rem;
+  margin: 0.375rem 0 0;
+  padding: 0;
+  list-style: none;
+  overflow-wrap: anywhere;
+}
+
+.sb-concurrent-services li {
+  min-width: 0;
+}
+
+.sb-application-health {
+  white-space: normal;
+}
+
+.sb-application-health > i {
+  flex: none;
+}
+
+.sb-formpanel .sb-cardhead-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
+
+.sb-service-detail .sb-cardhead,
+.sb-formpanel .sb-cardhead {
+  flex-wrap: wrap;
+}

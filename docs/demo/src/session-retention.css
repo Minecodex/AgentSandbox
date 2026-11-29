@@ -1,0 +1,17 @@
+.retention-drill {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 10px 14px;
+}
+.retention-drill summary {
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 600;
+}
+.retention-drill[open] > p {
+  margin: 9px 0;
+}
+.retention-drill > small {
+  display: block;
+  margin-top: 6px;
+}

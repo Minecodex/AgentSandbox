@@ -1,0 +1,104 @@
+.trace-client-watch,
+.trace-run-limit,
+.ssh-check-actions,
+.ssh-check-facts {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.trace-client-watch {
+  justify-content: space-between;
+  padding: 8px 14px;
+  margin-bottom: 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.trace-client-watch > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.trace-run-limit {
+  border-top: 1px solid var(--line);
+  padding: 10px 16px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.trace-run-limit strong {
+  color: var(--text);
+}
+.trace-ssh-checks .cp-padded {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+  gap: 12px;
+}
+.trace-ssh-checks details summary {
+  cursor: pointer;
+  padding: 4px 0;
+}
+.ssh-check-facts {
+  gap: 12px 30px;
+}
+.ssh-check-facts dt {
+  font-size: 11px;
+  color: var(--muted);
+}
+.ssh-check-facts dd {
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.sdk-time-options > summary {
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 600;
+}
+.sdk-time-options[open] > summary {
+  margin-bottom: 10px;
+}
+
+.trace-ssh-checks details,
+.trace-ssh-checks .sb-table-scroll {
+  min-width: 0;
+  max-width: 100%;
+}
+@media (max-width: 600px) {
+  .trace-ssh-checks .sb-table,
+  .trace-ssh-checks .sb-table tbody {
+    display: block;
+    min-width: 0;
+    width: 100%;
+  }
+  .trace-ssh-checks .sb-table thead {
+    position: absolute;
+    height: 1px;
+    width: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .trace-ssh-checks .sb-table tbody tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    border-top: 1px solid var(--sb-rule);
+    padding: 7px 0;
+  }
+  .trace-ssh-checks .sb-table tbody td {
+    display: block;
+    padding: 4px 9px;
+    border: 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .trace-ssh-checks .sb-table tbody td:last-child {
+    grid-column: 1/-1;
+  }
+  .trace-ssh-checks .sb-table td::before {
+    content: attr(data-label);
+    display: block;
+    color: var(--muted);
+    font-size: 0.75rem;
+  }
+}

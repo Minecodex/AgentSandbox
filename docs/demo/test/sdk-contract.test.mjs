@@ -1,0 +1,52 @@
+import assert from 'node:assert/strict';
+import {test} from 'node:test';
+import {initialStore} from '../src/fixtures.ts';
+import {submitWorkspace} from '../src/control.ts';
+import {advance,defaultRequest} from '../src/model.ts';
+import {getSdkExecution,mapRunCommandOptions} from '../src/sdk-contract.ts';
+
+test('SDK options preserve duration absence and zero while local waiting never becomes a server deadline',()=>{
+ const q={...defaultRequest('agent-lab'),managerId:'mgr-lab-docker',task:'inspect'};
+ const mapped=mapRunCommandOptions(q,{timeoutMs:120000,queueTimeoutMs:0,clientWaitTimeoutMs:1700});
+ assert.equal(mapped.request.runTimeoutMs,120000);
+ assert.equal(mapped.request.waitTimeoutMs,0);
+ assert.equal(mapped.clientWaitTimeoutMs,1700);
+ assert.equal(Object.hasOwn(mapped.request,'clientWaitTimeoutMs'),false);
+ assert.equal(Object.hasOwn(mapRunCommandOptions(q,{}).request,'runTimeoutMs'),false);
+ assert.equal(mapRunCommandOptions(q,{clientWaitTimeoutMs:0}).clientWaitTimeoutMs,0);
+ assert.throws(()=>mapRunCommandOptions(q,{timeoutMs:0}));
+ assert.throws(()=>mapRunCommandOptions(q,{queueTimeoutMs:-1}));
+ assert.throws(()=>mapRunCommandOptions(q,{clientWaitTimeoutMs:NaN}));
+});
+test('foreground Execution is available only at confirmed completion and exposes native ID separately from trace ID',()=>{
+ const seed={...initialStore(),runs:[],instances:[],providerObjects:[]};
+ const q={...defaultRequest('agent-lab'),managerId:'mgr-lab-docker',task:'inspect',needsDiff:false};
+ const issued=submitWorkspace(seed,q,'direct','box',0);
+ assert.ok(issued.run,issued.error);
+ assert.equal(getSdkExecution(issued.store,'agent-lab',issued.run.id).state,'pending');
+ const done=advance(issued.store,5000);
+ const answer=getSdkExecution(done,'agent-lab',issued.run.id);
+ assert.equal(answer.state,'ready');
+ assert.equal(answer.value.id,issued.run.receipt.commandId);
+ assert.equal(answer.value.operationId,issued.run.id);
+ assert.notEqual(answer.value.id,answer.value.operationId);
+ assert.equal(answer.value.exitCode,0);
+ assert.ok(answer.value.logs.stdout.length);
+ assert.equal(getSdkExecution(done,'atlas-search',issued.run.id).state,'missing');
+});
+test('background Execution acknowledges startup without claiming app health or terminal exit',()=>{
+ const seed={...initialStore(),runs:[],instances:[],providerObjects:[]};
+ const q={...defaultRequest('agent-lab'),managerId:'mgr-lab-docker',task:'serve',background:true,needsDiff:false};
+ const issued=submitWorkspace(seed,q,'bg','box',0);
+ const before=JSON.stringify(issued.store);
+ const answer=getSdkExecution(issued.store,'agent-lab',issued.run.id);
+ assert.equal(answer.state,'ready');
+ assert.equal(answer.value.id,issued.run.receipt.commandId);
+ assert.equal(answer.value.background,true);
+ assert.equal(answer.value.exitCode,null);
+ assert.equal(answer.value.finishedAt,null);
+ assert.equal(issued.run.service.readyAt,null);
+ assert.equal(JSON.stringify(issued.store),before,'projection never dispatches, renews or stops');
+  const missingTree={...issued.store,providerObjects:issued.store.providerObjects.map(o=>({...o,commands:o.commands.map(c=>({...c,tree:undefined}))}))};
+  assert.equal(getSdkExecution(missingTree,'agent-lab',issued.run.id).state,'unavailable','a native queryable process record is required for background acknowledgement');
+});
