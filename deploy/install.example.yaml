@@ -1,0 +1,4 @@
+release: agentsandbox
+namespace: agentsandbox
+chart: helm/agentsandbox
+timeout: 10m

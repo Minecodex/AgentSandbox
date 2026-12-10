@@ -46,9 +46,19 @@ test("a busy sandbox can terminate from the actual offline page and exposes pend
   assert.equal(after.runs.length,1);assert.equal(after.providerObjects[0].commands.length,1);
   if(process.env.SDK_QA_DIR){mkdirSync(process.env.SDK_QA_DIR,{recursive:true});await p.screenshot({path:process.env.SDK_QA_DIR+"/release-pending-desktop.png",fullPage:true});}
   // Restore the same manager, then reload the saved page as a fresh client.
-  await p.evaluate(({key,managers})=>{const s=JSON.parse(sessionStorage.getItem(key));s.managers=managers;sessionStorage.setItem(key,JSON.stringify(s));},{key,managers:base.managers});
-  await p.reload();
-  await p.waitForFunction(key=>JSON.parse(sessionStorage.getItem(key)).instances[0].release?.confirmedAt!==null,key);
+  await Promise.all([
+    p.waitForNavigation({waitUntil:"load"}),
+    p.evaluate(({key,managers})=>{const s=JSON.parse(sessionStorage.getItem(key));s.managers=managers;sessionStorage.setItem(key,JSON.stringify(s));location.reload();},{key,managers:base.managers}),
+  ]);
+  try {
+    await p.waitForFunction(({key,id})=>typeof JSON.parse(sessionStorage.getItem(key)).instances.find(v=>v.id===id)?.release?.confirmedAt==="number",{key,id:box.id});
+  } catch(error) {
+    console.log("release recovery diagnostic",await p.evaluate(({key,id,managerId})=>{
+      const s=JSON.parse(sessionStorage.getItem(key));
+      return {clock:s.clock,lastTickWall:s.lastTickWall,manager:s.managers.find(m=>m.id===managerId),box:s.instances.find(b=>b.id===id),runs:s.runs.map(r=>({phase:r.phase,cancel:r.cancel,release:r.release,material:r.material?.status})),providers:s.providerObjects};
+    },{key,id:box.id,managerId}));
+    throw error;
+  }
   await ui("environment-release-receipt").locator("summary").click();
   const done=JSON.parse(await ui("release-receipt-json").innerText());
   assert.equal(done.state,"confirmed");assert.equal(done.command_stop_confirmed,true);

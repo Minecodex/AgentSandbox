@@ -1,0 +1,11 @@
+[package]
+name="asb-transport"
+version.workspace=true
+edition.workspace=true
+[dependencies]
+tokio.workspace=true
+tokio-tungstenite.workspace=true
+futures-util="0.3"
+anyhow.workspace=true
+rustls.workspace=true
+tokio-rustls.workspace=true

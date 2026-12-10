@@ -8,7 +8,6 @@ import {
   providerLaunchIssue,
   providerPolicy,
   type ProviderAdapter,
-  type IsolationProfile,
 } from "./provider-policy.ts";
 
 /** Stored inventory group for managers. Each provider connection specifies its own runtime endpoint. */
@@ -71,8 +70,6 @@ export type ManagerKind = (typeof managerKinds)[number];
 export type ManagerState = "draft" | "verified" | "failed" | "disabled";
 export interface Connection {
   adapter?: ProviderAdapter;
-  isolationProfile?: IsolationProfile;
-  fixedShape?: Quantity;
   mode: string;
   endpoint: string;
   credentialRef: string;
@@ -150,12 +147,6 @@ export function connectionDefaults(kind: ManagerKind, adapter: ProviderAdapter =
   };
   if (kind === "docker") c.endpoint = "unix:///var/run/docker.sock";
   if (kind === "kubernetes") c.scope = "sandboxes";
-  if (adapter === "opensandbox") {
-    c.mode = "lifecycle";
-    c.endpoint = "";
-    if (kind === "docker" || kind === "kubernetes") c.isolationProfile = "standard";
-    if (kind === "firecracker") c.fixedShape = { cpu: 1, memory: 0.5, disk: 2 };
-  }
   return c;
 }
 export function connectionIssue(input: ManagerInput): ProbeIssue | null {
@@ -163,25 +154,6 @@ export function connectionIssue(input: ManagerInput): ProbeIssue | null {
     kind = input.kind;
   const policyIssue = providerConfigurationIssue(input);
   if (policyIssue) return policyIssue;
-  if (c.adapter === "opensandbox") {
-    try {
-      const url = new URL(c.endpoint);
-      if (
-        !["https:", "http:"].includes(url.protocol) ||
-        !url.hostname ||
-        url.username ||
-        url.password ||
-        url.search ||
-        url.hash
-      )
-        return "endpoint";
-    } catch {
-      return "endpoint";
-    }
-    if (!reference(c.credentialRef)) return "identity";
-    if (kind === "kubernetes" && !c.scope.trim()) return "scope";
-    return null;
-  }
   if (!modes[kind].some(([m]) => m === c.mode)) return "mode";
   if (!c.endpoint.trim()) return "endpoint";
   const ref = (v: string) => /^[\w./:@-]+$/.test(v) && !v.includes("-----");
@@ -417,7 +389,6 @@ export function saveManager(s: Store, input: ManagerInput, id = ""): Change {
     name,
     config: {
       ...input.config,
-      ...(input.config.fixedShape ? { fixedShape: { ...input.config.fixedShape } } : {}),
     },
     id: old?.id ?? "mgr-" + serial.toString(16),
     state: "draft",

@@ -24,7 +24,7 @@ test("create clones metadata, fingerprints key order, and rejects invalid maps b
   assert.equal(s.instances[0].project, project);
   assert.equal(createInstance(s, { ...input, metadata: { team: "search", project: "user data" } }).id, id);
   assert.equal(createInstance(s, input).error, "idempotencyConflict");
-  for (const bad of [null, [], { a: null }, { a: 1 }, { "opensandbox.io/a": "x" }, { "agentsandbox.io/a": "x" }]) {
+  for (const bad of [null, [], { a: null }, { a: 1 }, { "agentsandbox.io/a": "x" }]) {
     const result = createInstance(base, { ...input, metadata: bad });
     assert.equal(result.error, "invalidMetadata");
     assert.equal(result.store, base);
@@ -47,7 +47,7 @@ test("patch preserves omissions, deletes nulls and safely handles arbitrary own 
   assert.equal(setSandboxMetadata(changed.store, "atlas-search", id, patch).store, changed.store);
   const revoked = { ...changed.store, projects: changed.store.projects.map(p => p.id === project ? { ...p, managerIds: [] } : p) };
   assert.equal(setSandboxMetadata(revoked, project, id, patch).error, "scope");
-  const bad = setSandboxMetadata(changed.store, project, id, { keep: "oops", "opensandbox.io/a": null });
+  const bad = setSandboxMetadata(changed.store, project, id, { keep: "oops", "agentsandbox.io/a": null });
   assert.equal(bad.error, "invalidMetadata");
   assert.equal(bad.store, changed.store);
   assert.deepEqual(started.run.sandboxMetadata, { keep: "1", obsolete: "x" });

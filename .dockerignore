@@ -1,0 +1,6 @@
+target
+.git
+**/node_modules
+artifacts
+**/__pycache__
+docs/demo/previews

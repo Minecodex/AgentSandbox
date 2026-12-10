@@ -109,6 +109,8 @@ export function Action({
   test,
   pressed,
   className = "",
+  type = "button",
+  pending,
 }: {
   children: ReactNode;
   ref?: Ref<HTMLButtonElement>;
@@ -121,13 +123,17 @@ export function Action({
   test?: string;
   pressed?: boolean;
   className?: string;
+  type?: "button" | "submit";
+  pending?: boolean;
 }) {
   return (
     <Button
       ref={ref}
+      type={type}
       variant={primary ? "primary" : "outline"}
       size={small ? "sm" : "md"}
       isDisabled={disabled}
+      isPending={pending}
       isIconOnly={icon}
       aria-label={label}
       aria-pressed={pressed}

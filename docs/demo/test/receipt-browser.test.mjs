@@ -264,7 +264,7 @@ test("a confirmed Windows VM ID remains separate from guest readiness and comman
       ...defaultRequest("atlas-search"),
       managerId: "mgr-core-windows",
       backend: "windows",
-      image: "dockurr/windows:latest",
+      image: "windows-server-2022",
       size: { cpu: 2, memory: 4, disk: 64 },
       task: "inspect",
       session: "receipt-guest-start",

@@ -1,0 +1,57 @@
+{{- $root := . }}
+{{- range $role := list "postgres" "s3" }}
+{{- $v := index $root.Values $role }}
+{{- if $v.managed }}
+{{- $pg := eq $role "postgres" }}
+{{- $label := printf "%s-%s" $root.Release.Name (ternary "postgres" "objects" $pg) }}
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: {{ $label }}
+  annotations: {"helm.sh/resource-policy": keep}
+spec:
+  accessModes: [ReadWriteOnce]
+  resources: {requests: {storage: {{ $v.storage }}}}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: {{ $label }}}
+spec:
+  selector: {app: {{ $label }}}
+  ports: [{port: {{ ternary 5432 8333 $pg }}, name: data}]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: {{ $label }}}
+spec:
+  replicas: 1
+  strategy: {type: Recreate}
+  selector: {matchLabels: {app: {{ $label }}}}
+  template:
+    metadata: {labels: {app: {{ $label }}}}
+    spec:
+      automountServiceAccountToken: false
+      containers:
+        - name: data
+          image: {{ $v.image | quote }}
+          resources: {{ index $root.Values.resources (ternary "postgres" "objects" $pg) | toJson }}
+          {{- if $pg }}
+          env:
+            - {name: POSTGRES_DB, value: asb}
+            - {name: POSTGRES_USER, value: asb}
+            - {name: POSTGRES_PASSWORD, valueFrom: {secretKeyRef: {name: {{ $root.Release.Name }}-access, key: pg-password}}}
+          readinessProbe: {exec: {command: ["pg_isready","-U","asb"]}}
+          volumeMounts: [{name: data, mountPath: /var/lib/postgresql}]
+          {{- else }}
+          args: ["mini","-dir=/data"]
+          env:
+            - {name: S3_BUCKET, value: {{ $root.Values.s3.bucket | quote }}}
+            - {name: AWS_ACCESS_KEY_ID, valueFrom: {secretKeyRef: {name: {{ $root.Release.Name }}-access, key: s3-access}}}
+            - {name: AWS_SECRET_ACCESS_KEY, valueFrom: {secretKeyRef: {name: {{ $root.Release.Name }}-access, key: s3-secret}}}
+          readinessProbe: {tcpSocket: {port: 8333}}
+          volumeMounts: [{name: data, mountPath: /data}]
+          {{- end }}
+      volumes: [{name: data, persistentVolumeClaim: {claimName: {{ $label }}}}]
+{{- end }}
+{{- end }}

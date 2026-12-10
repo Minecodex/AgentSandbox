@@ -10,6 +10,8 @@
 
 分组本身不提供自动故障切换。实际接到哪里由管理器配置决定。一个 Kubernetes 管理器保存 API Server、身份引用和命名空间；同一分组还可以包含 Docker Engine、SSH 连接器或工作站执行器。项目通过 `managerIds` 获得使用权，SDK 在项目已获授权的管理器中选择运行类型，受管节点报告可用容量。将来若需要按地域设置独立容量、跨执行站点选址或故障切换，再为这些职责定义部署边界。
 
+正式控制台通过 `/admin/manager-groups` 创建和列出分组。管理器的 `group_id` 可为空，单独修改分组不会触发重新验证；省略该字段会保留已有归属。
+
 ## 私有化部署的网络地址
 
 SDK 配置私有 Server 的完整 API 根地址，可使用内网 IP 或内部域名。管理员为每个管理器提供 Docker Engine、Kubernetes API Server、SSH 连接器或执行器的实际可达端点，配合该私有网络的身份与路由。SDK 的 Server 地址与管理器的后端地址分别显示和配置，项目凭据决定调用归属。当前 Demo 只更新示例和本地连接设置。[SDK 连接与凭据](demo/index.html#sdk?project=atlas-search&tab=connection)
@@ -25,6 +27,8 @@ SDK 配置私有 Server 的完整 API 根地址，可使用内网 IP 或内部�
 | 操作与追踪 | 项目、会话与操作通过实例关联到当时的管理器代次和节点。即使项目后来撤销该管理器授权，原操作仍可按项目核对。 |
 
 默认的 SDK 工作区在首次使用时创建或接入，后续操作复用该工作区的管理器和节点。同一工作区的普通命令按照到达顺序有界等待，只有放行执行的调用占用并发槽。每个活后台命令另占一个项目执行槽，原生启动确认后允许同一工作区的普通命令继续执行，应用健康单独判断。同一托管实例只使用一份物理预留。等待期间的项目凭据、管理器能力或工作区状态发生变化时，放行前重新校验。一次性托管作业则持有独立的短期预留。选定或默认管理器不可用、能力不符或容量不足时直接返回本次错误，由调用方明确选择新请求；没有默认管理器时要求明确选择。既有实例、服务和回执查询不自动更换管理器。未授权项目可从 SDK 直接打开执行配置，返回时重新校验当前授权与凭据。[工作区与单次调用](execution-loop.md)
+
+首次领取任务是最后一次准入边界。排队放行后、Runner 尚未领取期间，停用管理器或项目、撤销项目授权或原凭据仍会阻止新命令；操作以 `blocked` 结案，声明文件记录 `admission_changed`。尚未领取的创建任务也不会分配后端对象。已被领取的原任务可能已经产生外部效果，仍允许按原身份核对结果、停止、释放以及交付文件；停用不等于取消在途任务。重新启用不会重放已经阻止的调用，需要调用方明确提交新请求。
 
 两个项目可以共用一个管理器和同一份物理容量。假设节点还剩 2 vCPU，申请 4 vCPU 的作业即使有项目配额也需等待或另行选址。Kubernetes 在真实部署中决定 Pod 最终节点，平台使用提供方回报的位置。自管 Firecracker 节点则需持续上报心跳和可用容量。生产环境若通过两个端点看到同一物理节点，要使用提供方的稳定节点标识去重或隔离容量预算。
 
@@ -42,9 +46,9 @@ SDK 配置私有 Server 的完整 API 根地址，可使用内网 IP 或内部�
 | Windows VM · QEMU/KVM 或 Hyper-V 管理器 | 虚拟化提供方、宿主身份、Windows 镜像／虚拟磁盘、网络和来宾执行器。已有 Windows 机器也可以采用下行 SSH 接入 | Linux QEMU/KVM 方案核验 KVM、来宾磁盘和网络；OpenSandbox 的 Windows profile 使用 Linux 容器内的 QEMU/KVM。另一条设计路径是在支持 Hyper-V 的 Windows 主机上核对角色、管理权限、VHDX 和所需虚拟交换机。两条路径都需要单独确认 Windows 来宾可接命令，界面应分别显示宿主和来宾状态。[OpenSandbox Windows profile](https://github.com/opensandbox-group/OpenSandbox/blob/release-1.2.1/docs/guides/windows-sandbox.md) · [Hyper-V 主机条件](https://learn.microsoft.com/en-us/windows-server/virtualization/hyper-v/host-hardware-requirements) · [Hyper-V 建机](https://learn.microsoft.com/en-us/windows-server/virtualization/hyper-v/get-started/create-a-virtual-machine-in-hyper-v) |
 | 用户已有机器 · SSH 连接器 | 项目调用中的域名／IP、端口、连接器的远端账号、主机密钥指纹或受信主机 CA、客户端凭据引用、是否有驻留执行器 | 验证主机身份和账号认证，分别探测命令通道、SFTP、可选指标查询和执行器。命令连通可建立基础作业通道。没有指标来源时显示未知；获得 CPU 样本也不能推定文件差异或网络采集已启用。平台只清理由它持有的会话与作业。[OpenSSH 主机身份](https://man.openbsd.org/ssh_config#StrictHostKeyChecking) · [Teleport 无驻留接入](https://goteleport.com/docs/enroll-resources/server-access/openssh/openssh-agentless/) |
 
-## 启动策略与上游端点
+## 原生启动配置
 
-管理器表单可以选择原生接入或 OpenSandbox Lifecycle API。原生 Docker／Kubernetes 可分别验证节点处理器。对于 OpenSandbox 普通容器端点，保存该服务进程配置的 standard、gVisor 或 Kata 之一。Windows/QEMU 端点按 2 vCPU、4 GiB 内存及 64 GiB 磁盘做最低规格预检。FSB 端点在本例选定一份已发布黄金模板的 ID 及其机器规格，匹配后只向上游发送模板引用与租期。项目默认配置、SDK 调用和从模板或快照创建实例都使用同一个验证函数。编辑端点后应重新验证配置代次。旧管理器缺少适配器声明时继续采用原生接入的语义。[运行示例与适配边界](execution-loop.md) · [OpenSandbox 安全运行时](https://github.com/opensandbox-group/OpenSandbox/blob/release-1.2.1/server/configuration.md#L247-L255)
+管理员登记管理器证书指纹，Runner 使用双向 TLS 报告实际能力。Docker Engine 与 Kubernetes 各自验证已配置的 gVisor／Kata 处理器。自有 Firecracker 与 Windows 驱动按导入镜像、宿主容量和来宾握手决定可用性。当前管理器配置代次与原尝试关联。[安装与节点配置](../deploy/README.md)
 
 ## 源码、文件交付与运行时限的能力
 
@@ -66,4 +70,10 @@ SDK 配置私有 Server 的完整 API 根地址，可使用内网 IP 或内部�
 
 OpenSandbox 1.2.1 的顶层后端是 Docker 和 Kubernetes。其模板型 Firecracker 运行路径在 Kubernetes 模式下委托 Fast Sandbox。CubeSandbox v0.8.0 则由 CubeAPI 接收请求、CubeMaster 选址、Cubelet 按节点执行，经过 CubeShim 驱动基于 RustVMM 与 KVM 的 **CubeHypervisor**。可借鉴它的控制面与节点分工。本平台在这些后端之上按项目授权管理器，提供统一的创建、接入和追踪视图。[OpenSandbox 服务端工厂](https://github.com/opensandbox-group/OpenSandbox/blob/release-1.2.1/server/opensandbox_server/services/factory.py) · [CubeSandbox v0.8.0 架构](https://github.com/TencentCloud/CubeSandbox/blob/v0.8.0/docs/architecture/overview.md)
 
-OpenSandbox 常规创建请求支持从镜像启动，选择预建 Pod 时可传 `extensions.poolRef`。Demo 在原生 Kubernetes 管理器提供已有预热池引用，OpenSandbox 普通容器端点示例使用已验证的隔离配置。CubeSandbox 的计算服务启动后自动注册节点，CubeMaster 选址，项目从模板请求沙箱。二者均可作为区分节点运维与开发者创建流程的参考。[OpenSandbox 创建协议](https://github.com/opensandbox-group/OpenSandbox/blob/release-1.2.1/specs/sandbox-lifecycle.yml#L639-L674) · [CubeSandbox 节点注册](https://github.com/TencentCloud/CubeSandbox/blob/v0.8.0/docs/guide/node-operations.md#L38-L46)
+OpenSandbox 常规创建请求支持从镜像启动，选择预建 Pod 时可传 `extensions.poolRef`。Demo 在原生 Kubernetes 管理器提供已有预热池引用。CubeSandbox 的计算服务启动后自动注册节点，CubeMaster 选址，项目从模板请求沙箱。二者均可作为区分节点运维与开发者创建流程的参考。[OpenSandbox 创建协议](https://github.com/opensandbox-group/OpenSandbox/blob/release-1.2.1/specs/sandbox-lifecycle.yml#L639-L674) · [CubeSandbox 节点注册](https://github.com/TencentCloud/CubeSandbox/blob/v0.8.0/docs/guide/node-operations.md#L38-L46)
+
+已终止实例可能仍有文件上传或留存清理任务。这些任务继续按原实例绑定版本和当前已认证的 Runner 身份完成。修改管理器配置后，已承诺的文件仍使用原操作、原字节和原摘要交付。Kubernetes 的 gVisor、Kata 能力逐节点探测，指定节点和自动调度均核对该节点的运行时证明。
+
+## Kubernetes 节点指标
+
+原生配置 `node_stats_proxy=true` 使用 API Server 节点代理读取 kubelet summary，补齐节点文件系统以及 Resource Metrics API 缺失时的 CPU/内存。管理器身份需要集群级 `nodes/proxy` 的 `get`，不需要写节点或扩展工作负载的权限。`node_stats_concurrency` 默认 2、范围 1–4，单轮收集限时 8 秒。样本记录 Resource Metrics、kubelet 与未知来源；节点磁盘表示 node filesystem，不能代替某个 PVC 的用量。关闭或缺少权限时保留缺失值。此能力需管理员显式配置。

@@ -8,6 +8,7 @@ import { environmentSpec, openWorkspace } from "./sdk-environment.ts";
 import { renderExecutionSample } from "./sdk-call-renderer.ts";
 
 export interface ExampleOptions {
+  argv?: string[];
   baseURL?: string;
   idempotencyKey?: string;
   templateMode?: boolean;
@@ -38,7 +39,7 @@ export function snippet(q:Request,useProjectDefaults=false,options:ExampleOption
   const port=q.servicePort??options.serviceTarget?.port??q.service?.port??8000;
   const path=q.servicePath??options.serviceTarget?.readyPath??q.service?.readyPath??"/";
   const health=serviceProbeArgs(q.backend,port,path).map(str).join(", ");
-  const argv=(q.task==="serve"?serviceCommandArgs(q):q.task==="probeService"?serviceProbeArgs(q.backend,port,path):commandFor(q.backend,q.task).split(" ")).map(str).join(", ");
+  const argv=(options.argv??(q.task==="serve"?serviceCommandArgs(q):q.task==="probeService"?serviceProbeArgs(q.backend,port,path):commandFor(q.backend,q.task).split(" "))).map(str).join(", ");
   return renderExecutionSample(q,{
     workspace,endpoint,argv,
     open:workspace?openWorkspace(q,useProjectDefaults,template,openKey):"",
@@ -49,21 +50,4 @@ export function snippet(q:Request,useProjectDefaults=false,options:ExampleOption
     ...(q.task==="serve"?{health:{argv:health,windowMs:q.service?.readyTimeoutMs??30000}}:{}),
     ...(workspace?{metadataPatch:options.metadataPatch,commentMetadataPatch:options.commentMetadataPatch,lifecycleExample:options.lifecycleExample,asyncExample:options.asyncExample}:{}),
   });
-}
-
-export function openSandboxCreateFields(q: Request) {
-  const timeout = (q.ttl ?? 30) * 60;
-  if (q.backend === "firecracker") return { templateId: q.image, timeout };
-  if (q.backend === "windows")
-    return {
-      platform: { os: "windows" },
-      image: { uri: q.image },
-      timeout,
-      resourceLimits: {
-        cpu: String(q.size.cpu),
-        memory: q.size.memory + "Gi",
-        disk: q.size.disk + "Gi",
-      },
-    };
-  return undefined;
 }

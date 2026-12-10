@@ -1,12 +1,14 @@
 # Agent Sandbox 平台设计与交互 Demo
 
-本提案面向需要回答「哪个项目的 Agent 在哪台资源上做了什么」的开发者和运维人员。控制台只有一个超级管理员，负责管理各项目和执行管理器。每个项目通过自己的 SDK 凭据使用获准的管理器，SDK 按需创建环境或连接已有主机。四种语言的 SDK 共用调度和作业协议，控制台把资源占用、执行结果和可核对的行为证据关联起来。[打开交互 Demo](demo/index.html)
+[自研 Harness 接入与 OpenSandbox 能力对照](harness.md)
 
-[后台命令与按 ID 查回](demo/index.html#sdk?project=atlas-search&workflow=background-command) · [Metadata 与持久 Shell](commands-and-sessions.md) · [后台服务与执行策略](background-services.md) · [直接 Execution 与 run_once](sdk-surface.md) · [从源码构建并下载 ZIP](demo/index.html#sdk?project=atlas-search&workflow=source-build&lifetime=job) · [打开 SDK，体验同一工作区的三次调用](demo/index.html#sdk?project=atlas-search) · [演练创建回执丢失与回收](demo/index.html#sdk?project=atlas-search&manager=mgr-core-docker&scenario=recovery&task=append&session=receipt-review&traceparent=00-0123456789abcdef0123456789abcdef-76543210abcdef01-01) · [逐步核对回执与生产验收](execution-loop.md) · [查看「夹具核验」会话时间线](demo/index.html#traces?tab=timeline&project=atlas-search&session=sess-7cf2a0) · [拟议 OpenAPI](contracts/execution.openapi.json)
+本平台面向需要回答「哪个项目的 Agent 在哪台资源上做了什么」的开发者和运维人员。控制台只有一个超级管理员，负责管理各项目和执行管理器。每个项目通过自己的 SDK 凭据使用获准的管理器，SDK 按需创建环境或连接已有主机。四种语言的 SDK 共用调度和作业协议，控制台把资源占用、执行结果和可核对的行为证据关联起来。[打开交互 Demo](demo/index.html)
+
+[后台命令与按 ID 查回](demo/index.html#sdk?project=atlas-search&workflow=background-command) · [Metadata 与持久 Shell](commands-and-sessions.md) · [后台服务与执行策略](background-services.md) · [直接 Execution 与 run_once](sdk-surface.md) · [从源码构建并下载 ZIP](demo/index.html#sdk?project=atlas-search&workflow=source-build&lifetime=job) · [打开 SDK，体验同一工作区的三次调用](demo/index.html#sdk?project=atlas-search) · [演练创建回执丢失与回收](demo/index.html#sdk?project=atlas-search&manager=mgr-core-docker&scenario=recovery&task=append&session=receipt-review&traceparent=00-0123456789abcdef0123456789abcdef-76543210abcdef01-01) · [逐步核对回执与生产验收](execution-loop.md) · [查看「夹具核验」会话时间线](demo/index.html#traces?tab=timeline&project=atlas-search&session=sess-7cf2a0) · [OpenAPI](contracts/execution.openapi.json)
 
 **执行和 trace 可以异步。** 接受作业、预留容量、确认退出等关键状态需要先持久化。Span 导出、差异上传和查询索引可以后台完成。因此同一条作业可以同时显示「执行成功」和「证据补传中」。普通项目在可选采集不可用时照常执行，详情单列涉及的来源和原因。项目或调用声明为必需的证据会参与派发前检查。仅通过 SSH 接入时，页面可以确认命令回执，脚本内部文件修改的归因还需要远端采集。
 
-Demo 使用浏览器中的合成资源、指标、命令结果和事件。各列表默认汇总全部项目，实例、模板、操作和回执均显示项目归属，项目选择在当前列表生效。文中的服务端、执行器、持久化协议与生产验收条件属于设计提案。
+Demo 使用浏览器中的合成资源、指标、命令结果和事件。各列表默认汇总全部项目，实例、模板、操作和回执均显示项目归属，项目选择在当前列表生效。真实 Server、原生 Runner、Web 与四语言 SDK 的运行方式见[执行平台](platform.md)和[安装说明](../deploy/README.md)。
 
 SDK 的已确认非零退出正常返回 `Execution`，产物通过 `Execution.outputs` 逐文件交付；显式终止支持忙碌工作区，所有会话的原受管命令排空后按后端回执归还容量。`kill()`／`destroy()` 返回区分受理与实际确认的释放回执，`destroy()` 始终关闭本地资源。[结果、错误与产物句柄](sdk-surface.md) · [终止状态与释放界面](environment-release.md)
 
@@ -105,7 +107,7 @@ Go、Python、Rust 和 Node.js SDK 可共用创建/接入、调度请求、结�
 
 ## 管理器如何分配执行环境
 
-1. **接入管理器。** 管理器记录端点、凭据引用、命名空间或虚拟化范围、配置代次及已验证能力。Docker、Kubernetes 或节点执行器提供节点报告；同一节点上的不同运行时共用容量。原生 Kubernetes 管理器可填写已有预热池引用。OpenSandbox 适配器按普通容器端点的固定隔离配置、Windows 的最低规格或 FSB 黄金模板的固定规格执行准入。
+1. **接入管理器。** 管理器记录端点、凭据引用、命名空间或虚拟化范围、配置代次及已验证能力。Docker、Kubernetes 或节点执行器提供节点报告；同一节点上的不同运行时共用容量。原生 Kubernetes 管理器可填写已有预热池引用。自有管理器依据原生节点的实际能力和已导入模板执行准入。
 2. **按项目准入。** 项目授权管理器，同时维护并发、CPU、内存和磁盘配额。SDK 提交默认或调用级规格。服务端核对凭据、授权、运行类型和容量，对托管工作负载预留资源，对本机或 SSH 作业只计调用并发。
 3. **创建或连接。** Docker 管理器在对应 Engine 创建容器，Kubernetes 管理器提交工作负载并取得实际 Pod UID 和节点。自管 KVM 或 Windows 管理器在报告可用的宿主上启动来宾。SSH 连接器使用本次目标和凭据引用连接已有主机。本机 Shell 在已授权工作站执行。
 4. **定位与回收。** 平台保存项目、操作、尝试和管理器绑定。收到原后端回执后关联实际节点、沙箱及后端对象或命令 ID。退出确认释放作业并发槽，托管环境的物理预留等到删除确认才归还。复用常驻实例保留原有预留，接入的主机断开本次连接。连接中断时按原尝试查回结果。纯 SSH 连续五轮查回超时后，平台按退出码 1 结案并释放平台作业槽，远端退出状态仍标为未知。
@@ -173,3 +175,5 @@ flowchart LR
 | 指标未知、过期，或某项采集能力未授权 | 页面对相应范围显示未知、采样年龄或未采集。缺少必需能力的调度请求带具体原因。 |
 | 追踪存储暂时不可用，或证据暂存盘耗尽 | 可在执行账本查询已确认结果。恢复后可重放并核对，对不可恢复的缺口保留可查询记录。 |
 | 四种 SDK 分别驱动同一受管容器和同一纯 SSH 目标 | 正常完成、传输断开、取消、资源释放和证据不足的含义一致。对其他后端再验证来宾权限、快照范围、冷启动和采集成本。 |
+
+- [Harness 运行时：四语言终端、流式服务、持久卷、初始化与模板预热](runtime-sdk.md)

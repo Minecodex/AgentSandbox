@@ -1,0 +1,42 @@
+image:
+  repository: agentsandbox/server
+  tag: "0.1.0"
+  pullPolicy: IfNotPresent
+dataGateway:
+  enabled: false
+  publicOrigin: ""
+  domain: ""
+server:
+  replicas: 1
+worker:
+  replicas: 1
+service:
+  type: ClusterIP
+  publicPort: 8080
+  runnerPort: 8443
+  dataPort: 8081
+  runnerDnsNames: []
+admin:
+  existingSecret: ""
+  username: admin
+  password: admin123
+  cookieSecure: false
+  publicOrigin: ""
+postgres:
+  managed: true
+  image: postgres:18.6-alpine
+  storage: 4Gi
+  externalSecret: ""
+s3:
+  managed: true
+  image: chrislusf/seaweedfs:4.53
+  storage: 10Gi
+  bucket: agentsandbox
+  region: us-east-1
+  endpoint: ""
+  externalSecret: ""
+resources:
+  server: {requests: {cpu: 100m, memory: 96Mi}, limits: {cpu: 500m, memory: 512Mi}}
+  worker: {requests: {cpu: 50m, memory: 64Mi}, limits: {cpu: 300m, memory: 256Mi}}
+  postgres: {requests: {cpu: 100m, memory: 96Mi}, limits: {cpu: 500m, memory: 384Mi}}
+  objects: {requests: {cpu: 100m, memory: 128Mi}, limits: {cpu: 500m, memory: 256Mi}}

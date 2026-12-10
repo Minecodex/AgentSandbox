@@ -1,0 +1,75 @@
+.live-auth {
+  min-height: 100dvh;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  background: var(--bg);
+  color: var(--ink);
+}
+.live-auth-brand {
+  min-height: 100dvh;
+  display: flex;
+  align-items: center;
+  padding: clamp(40px, 5.8vw, 92px);
+  background: linear-gradient(140deg, var(--brand-background), var(--brand-deep));
+  color: var(--brand-copy);
+}
+.live-auth-introduction { max-width: 480px; min-width: 0; }
+.live-auth-mark {
+  display: grid;
+  place-items: center;
+  width: 70px;
+  height: 70px;
+  border: 1px solid color-mix(in srgb, var(--brand-copy) 28%, transparent);
+  border-radius: 20px;
+  background: color-mix(in srgb, var(--brand-copy) 8%, transparent);
+  margin-bottom: 34px;
+}
+.live-auth-brand h2 {
+  margin: 0;
+  color: var(--brand-copy);
+  font: 620 clamp(36px, 3.7vw, 56px)/1.2 var(--font);
+  letter-spacing: -.045em;
+  overflow-wrap: anywhere;
+}
+.live-auth-brand p { margin: 26px 0 0; font-size: 19px; line-height: 1.8; color: var(--brand-muted); }
+.live-auth-content {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  min-height: 100dvh;
+  padding: 100px 40px;
+}
+.live-auth-tools { position: absolute; inset-block-start: 32px; inset-inline-end: 36px; }
+.live-appearance { display: flex; align-items: center; gap: 8px; }
+.live-appearance > .sb-action.button { height: 36px; min-height: 36px; }
+.live-auth-card { display: flex; flex-direction: column; gap: 28px; width: min(100%, 420px); min-width: 0; }
+.live-auth-heading h1 { margin: 0; font: 650 clamp(28px, 2.5vw, 36px)/1.3 var(--font); letter-spacing: -.035em; }
+.live-auth-heading p { margin: 12px 0 0; color: var(--muted); font-size: 14px; line-height: 1.7; }
+.live-auth-fields { display: grid; gap: 22px; margin-top: 8px; }
+.live-auth-fields .sb-field { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.live-auth-fields .sb-field > span { font-size: 14px; line-height: 20px; font-weight: 550; }
+.live-auth-fields input {
+  width: 100%; min-width: 0; height: 48px; padding: 0 14px;
+  border: 1px solid var(--line); border-radius: 8px; background: var(--surface);
+  color: var(--ink); font: 15px/1.4 var(--font);
+}
+.live-auth-fields input:focus-visible { outline: 2px solid var(--sb-blue); outline-offset: 2px; }
+.live-auth .sb-action.live-auth-submit { width: 100%; height: 50px; min-height: 50px; font-size: 15px; }
+.live-auth-error { margin: 0; font-size: 14px; line-height: 1.6; }
+.live-spinner { animation: live-spin .9s linear infinite; }
+.live-session-check { min-height: 100dvh; display: grid; place-content: center; justify-items: center; gap: 14px; color: var(--muted); }
+@keyframes live-spin { to { transform: rotate(360deg); } }
+@media (min-width: 1800px) { .live-auth-card { width: min(100%, 460px); } }
+@media (max-width: 800px) {
+  .live-auth { grid-template-columns: minmax(0, 1fr); }
+  .live-auth-brand { min-height: 0; padding: 28px 24px; }
+  .live-auth-introduction { display: flex; align-items: center; gap: 12px; }
+  .live-auth-mark { width: 38px; height: 38px; margin: 0; border-radius: 11px; }
+  .live-auth-mark svg { width: 24px; height: 24px; }
+  .live-auth-brand h2 { font-size: 24px; }
+  .live-auth-brand p { display: none; }
+  .live-auth-content { min-height: calc(100dvh - 94px); padding: 90px 24px 52px; }
+  .live-auth-tools { inset-block-start: 20px; inset-inline-end: 24px; }
+}
+@media (prefers-reduced-motion: reduce) { .live-spinner { animation: none; } }

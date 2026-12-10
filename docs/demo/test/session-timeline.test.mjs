@@ -308,7 +308,9 @@ test("a waiting receipt links the exact blocker, cancels without launching, and 
   assert.match(await ui("admission-state").innerText(), /排队中/);
   await ui("cancel-waiting").click();
   await ui("admission-state").filter({ hasText: "已取消" }).waitFor();
+  assert.equal(await p.evaluate((id)=>JSON.parse(sessionStorage.getItem("agent-sandbox-demo-v1:manager-state")).queue.find(v=>v.id===id).state,id),"cancelled");
   await p.reload();
+  await ui("admission-state").filter({ hasText: "已取消" }).waitFor();
   assert.match(await ui("admission-state").innerText(), /已取消/);
   await ui("trace-session-operations").click();
   await ui("timeline-filter-request").click();

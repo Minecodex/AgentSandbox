@@ -337,7 +337,7 @@ test("VM allocation has its own receipt; only a guest handshake starts the comma
       ...defaultRequest("atlas-search"),
       managerId: "mgr-core-windows",
       backend: "windows",
-      image: "dockurr/windows:latest",
+      image: "windows-server-2022",
       size: { cpu: 2, memory: 4, disk: 64 },
       scenario: "guestBoot",
     };

@@ -3,7 +3,7 @@ import { existsSync } from "node:fs";
 import { test } from "node:test";
 import { chromium } from "playwright-core";
 import { defaultRequest, languages } from "../src/model.ts";
-import { openSandboxCreateFields, snippet } from "../src/sdk-examples.ts";
+import { snippet } from "../src/sdk-examples.ts";
 
 const parent = "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01";
 const key = "recovery-call-17";
@@ -34,24 +34,12 @@ test("all proposed SDK snippets share logical context across creation and execut
     assert.match(golden, /tpl-a/);
     assert.doesNotMatch(golden, /\b(?:cpu|CPU|image|Image|memoryGiB|MemoryGiB)\s*[:=(]/);
   }
-  assert.deepEqual(openSandboxCreateFields({ ...q, backend: "firecracker", image: "tpl-a" }), {
-    templateId: "tpl-a",
-    timeout: 720,
-  });
-  assert.deepEqual(
-    openSandboxCreateFields({
-      ...q,
-      backend: "windows",
-      image: "dockurr/windows:latest",
-      size: { cpu: 2, memory: 4, disk: 64 },
-    }),
-    {
-      platform: { os: "windows" },
-      image: { uri: "dockurr/windows:latest" },
-      timeout: 720,
-      resourceLimits: { cpu: "2", memory: "4Gi", disk: "64Gi" },
-    },
-  );
+  for (const language of languages) {
+    const native=snippet({...q,language,backend:"windows",image:"imported-windows-vhdx"},false,{idempotencyKey:key});
+    assert.match(native,/create_vm|createVm|CreateVM/);
+    assert.match(native,/imported-windows-vhdx/);
+    assert.doesNotMatch(native,/dockurr|platform\.os|resourceLimits/);
+  }
 });
 
 test("SDK context and recovery deep link round trip; a changed request is rejected and an authenticated replay preserves the original receipt", async (t) => {
@@ -146,10 +134,10 @@ test("SDK context and recovery deep link round trip; a changed request is reject
   );
   await ui("sdk-guest-drill").click();
   assert.equal(await ui("scenario").inputValue(), "guestBoot");
-  assert.equal(await ui("sdk-image").inputValue(), "dockurr/windows:latest");
+  assert.equal(await ui("sdk-image").inputValue(), "windows-server-2022");
   assert.deepEqual(
     await Promise.all(["cpu", "memory", "disk"].map((m) => ui("request-" + m).inputValue())),
-    ["2", "4", "64"],
+    await page.evaluate(() => {const s=JSON.parse(sessionStorage.getItem("agent-sandbox-demo-v1:manager-state"));const size=s.projects.find(p=>p.id==="atlas-search").defaults.size;return [size.cpu,size.memory,size.disk].map(String)}),
   );
   assert.equal(await ui("dispatch").isEnabled(), true);
   for (const backend of ["firecracker", "kata", "kubernetes", "docker"]) {
