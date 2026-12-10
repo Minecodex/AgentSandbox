@@ -191,7 +191,7 @@ test("each provider exposes its prerequisites and project grants include only ex
         backend,
         managerId,
         ...(backend === "windows"
-          ? { size: { cpu: 2, memory: 4, disk: 64 }, image: "dockurr/windows:latest" }
+          ? { size: { cpu: 2, memory: 4, disk: 64 }, image: "windows-server-2022" }
           : {}),
         needsDiff: false,
         connection: {

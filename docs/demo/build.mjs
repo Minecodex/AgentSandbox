@@ -38,3 +38,6 @@ for (const [pkg, source, destination] of [
 ]) {
   await copyFile(join(root, "node_modules", pkg, "files", source), join(root, "assets", destination));
 }
+const liveAssets=join(root,"../../web/assets");
+await build({absWorkingDir:root,entryPoints:{live:"src/live/main.tsx"},outdir:liveAssets,bundle:true,format:"iife",platform:"browser",jsx:"automatic",target:"es2022",minify:true,legalComments:"inline",external:["./geist.woff2","./mono.woff2"],define:{"process.env.NODE_ENV":"'production'"}});
+for(const name of ["heroui.css","geist.woff2","mono.woff2","THIRD_PARTY_NOTICES.txt"])await copyFile(join(root,"assets",name),join(liveAssets,name));

@@ -5,6 +5,7 @@ export interface ExampleCallContext {
   key?: string;
   trace?: string;
   clientWaitMs?: number;
+  workingDirectory?: string;
 }
 export function commandOptionEntries(q: Request, context: ExampleCallContext) {
   const l=q.language,str=(v:string)=>quote(v,l),entries:Array<[string,string]>=[];
@@ -12,7 +13,8 @@ export function commandOptionEntries(q: Request, context: ExampleCallContext) {
   if(q.runTimeoutMs!==undefined&&q.task!=="write")entries.push(["timeout",duration(q.runTimeoutMs,l)]);
   if(q.waitTimeoutMs!==undefined)entries.push(["queue_timeout",duration(q.waitTimeoutMs,l)]);
   if(context.clientWaitMs!==undefined)entries.push(["client_wait_timeout",duration(context.clientWaitMs,l)]);
-  if(q.task==="shell"&&q.shellCwd!==undefined)entries.push(["working_directory",str(q.shellCwd)]);
+  const cwd=context.workingDirectory??(q.task==="shell"?q.shellCwd:undefined);
+  if(cwd!==undefined)entries.push(["working_directory",str(cwd)]);
   if(q.labels?.length)entries.push(["labels",labelsLiteral(q.labels,l)]);
   const proof=requestedProof(q);
   if(proof.length)entries.push(["required_evidence",(l==="Go"?"[]string{":l==="Rust"?"&[":"[")+proof.map(str).join(", ")+(l==="Go"?"}":"]")]);

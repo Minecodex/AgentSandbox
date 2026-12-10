@@ -45,7 +45,7 @@ test("new one-shot and reusable environments inherit egress for each runtime", (
       ...defaultRequest(project, node),
       task: "probe",
       size: backend === "windows" ? { cpu: 2, memory: 4, disk: 64 } : task.size,
-      ...(backend === "windows" && { image: "dockurr/windows:latest" }),
+      ...(backend === "windows" && { image: "windows-server-2022" }),
     };
     const once = submit(store, request, `once-${backend}`, 0);
     assert.ok(once.run, `${backend}: ${once.error}`);

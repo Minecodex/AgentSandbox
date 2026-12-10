@@ -176,12 +176,12 @@ SDK 以明确配置的私有 Server URL 初始化。管理器持有各自的实�
 | 后端 | 生命周期与证据边界 |
 | --- | --- |
 | Docker / Kubernetes | 管理器确认容器或 Pod 身份及实际节点，受管执行器返回命令 ID。显式文件写入可按版本核对，Shell 前后快照只证明指定工作区在两个时点间的净变化。执行中遇到外部文件变动时返回实际命令或文件错误。 |
-| gVisor / Kata | 原生 Docker 或 Kubernetes 管理器可分别验证多个处理器。一个 OpenSandbox Lifecycle Server 的普通容器创建固定一种隔离配置。要求另一个配置时，使用对应服务端点。[上游安全运行时](https://github.com/opensandbox-group/OpenSandbox/blob/release-1.2.1/server/configuration.md#L247-L255) |
-| Firecracker | 原生节点执行器按内核、根盘和规格启动来宾。OpenSandbox Fast Sandbox 适配示例绑定一个已发布的黄金模板及固定规格。统一表单显示 ID 和规格，发送给上游的启动参数为 `templateId` 与租期，不发送镜像或自定义资源覆盖。一个管理器绑定一个目录条目是 Demo 的建模选择。[黄金模板创建协议](https://github.com/opensandbox-group/OpenSandbox/blob/release-1.2.1/specs/sandbox-lifecycle.yml#L2164-L2182) |
-| Windows VM | OpenSandbox Windows/QEMU 配置要求至少 2 vCPU、4 GiB 内存、64 GiB 磁盘。管理器详情、项目配置、SDK 和实例创建共用该预检，可应用管理器预设。原生 Hyper-V 或 QEMU 通过各自的连接与来宾配置验证能力。来宾就绪后才登记命令。[OpenSandbox Windows profile](https://github.com/opensandbox-group/OpenSandbox/blob/release-1.2.1/docs/guides/windows-sandbox.md#L30-L51) |
+| gVisor / Kata | Docker 使用已配置的 runtime，Kubernetes 使用 RuntimeClass，管理器在目标节点验证可用性。 |
+| Firecracker | 节点使用导入内核、根盘和 jailer，按原实例的 vsock 握手。 |
+| Windows VM | 原生 Hyper-V 或 libvirt/QEMU 使用导入的基础镜像，先核对宿主原生标识，再验证来宾工具。 |
 | 工作站 Shell / 用户已有 SSH VM | 平台拥有连接或临时进程。执行位置取工作站或经验证的 SSH 目标。纯 SSH 断线时可能无法获知命令退出状态。有原回执时记录远端退出结果，五轮查回均超时时记录平台失败及原因，断开连接后保留用户主机。[SSH 退出状态](https://www.rfc-editor.org/rfc/rfc4254#section-6.10) |
 
-预置的 Windows 管理器使用 OpenSandbox Windows profile。已有标签页保存的原生管理器继续按其原配置解释。要在这类数据里演练上游限制，可在管理器表单选择 OpenSandbox Lifecycle API、填写端点和凭据引用、模拟验证后将该管理器授权给项目。示例的节点位置来自模拟节点报告，真实适配器应依据后端事件或有权限的节点查询填入，尚未取得的位置显示待确认或未采集。
+Windows 管理器使用明确选择的 QEMU/KVM 或 Hyper-V 宿主，从管理员导入的镜像创建实例，完整记录宿主与来宾的实际状态。[原生驱动](platform.md)
 
 出口事件示例只保存 `fixtures.example.invalid:443` 与放行或拒绝。只有受管 HTTP 工具或代理实际采集了 URL 或正文，并依项目策略完成脱敏和留存，才可在超级管理员控制台展示它们。宿主 CPU、容器工作集、磁盘卷和来宾用量各有采样口径。没有采样时显示未知。[CubeSandbox 宿主与来宾指标](https://github.com/TencentCloud/CubeSandbox/blob/v0.8.0/docs/guide/resource-metrics.md)
 
@@ -200,3 +200,4 @@ SDK 以明确配置的私有 Server URL 初始化。管理器持有各自的实�
 9. Go、Python、Rust、Node.js 各跑同一组契约用例：创建或接入、任务执行、幂等冲突、父链传播、取消、重连、文件和出口证据。分别记录正常投递、索引离线和积压恢复时的执行 P95 与终态到可核对证据的延迟。Demo 中的模拟时钟不提供生产性能测量。
 
 生产快速路径需要先持久化受理、派发、退出和必需证据引用，异步处理上传及索引。严格审计的工作负载需要在派发前确认暂存空间与采集能力。普通 Trace 导出队列应有容量、限速与失败报告。[事务性 outbox](https://docs.aws.amazon.com/prescriptive-guidance/latest/cloud-design-patterns/transactional-outbox.html) · [OpenTelemetry 导出队列的限制](https://opentelemetry.io/docs/collector/resiliency/)
+首次派发时，取得容器 ID、Pod UID 或 VM 标识只表示后端对象已分配。来宾仍在准备期间，原命令保持未领取；收到原对象就绪回执后才复核准入并领取命令。后端确认释放会同时结算原分配探针，迟到的就绪回执不能重新开放已终止的实例。

@@ -32,14 +32,6 @@ function demoManager(clusterId: string, kind: ManagerKind, at: number): Manager 
     firecracker: "linux-tools-v1",
     windows: "windows-11-runner",
   }[kind];
-  if (kind === "windows")
-    Object.assign(c, {
-      adapter: "opensandbox",
-      mode: "lifecycle",
-      endpoint: "https://windows.example.invalid",
-      credentialRef: "vault/core/windows",
-      scope: "",
-    });
   if (kind === "kubernetes") {
     c.gvisorHandler = "gvisor";
     c.kataHandler = "kata-qemu";

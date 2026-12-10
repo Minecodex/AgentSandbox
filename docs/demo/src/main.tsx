@@ -1,22 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
-import {
-  Activity,
-  Box,
-  Cable,
-  FolderKanban,
-  Layers3,
-  LayoutDashboard,
-  Library,
-  ChevronRight,
-  CodeXml,
-  FlaskConical,
-  Globe2,
-  Menu,
-  Moon,
-  PanelLeft,
-  Sun,
-} from "lucide-react";
+import { FlaskConical } from "lucide-react";
+import { Appearance, ConsoleFrame } from "./console-frame";
 import { digestMaterial, freezeMaterial, recordDigest, type Store } from "./model";
 import { initialStore, restoreStore } from "./fixtures";
 import { pruneSessionHistory } from "./session-retention";
@@ -31,7 +16,7 @@ import { Templates } from "./templates";
 import { Traces } from "./traces";
 import { Sdk } from "./sdk";
 import { pruneSdkClientState } from "./sdk-draft";
-import { Action, Locale, time, type Lang } from "./ui";
+import { Locale, time, type Lang } from "./ui";
 import "./workspace.css";
 
 const prefix = "agent-sandbox-demo-v1:";
@@ -87,7 +72,6 @@ function App() {
     preference("theme", matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"),
   );
   const [route, setRoute] = useState(() => parseRoute(location.hash)),
-    [menu, setMenu] = useState(false),
     [message, setMessage] = useState("");
   const verifying = useRef(new Set<string>());
   const currentListScope = listScope(route);
@@ -155,8 +139,7 @@ function App() {
       const key = "upload/" + job.project + "/" + job.attempt + "/" + job.output;
       if (verifying.current.has(key)) continue;
       verifying.current.add(key);
-      const upload =
-        job.base64 === null ? Promise.resolve(null) : outputDigest(job.base64).catch(() => null);
+      const upload = job.base64 === null ? Promise.resolve(null) : outputDigest(job.base64).catch(() => null);
       void upload
         .then((digest) => commit((s) => finishOutputUpload(s, job, digest)))
         .finally(() => verifying.current.delete(key));
@@ -175,9 +158,7 @@ function App() {
         .catch(() => null)
         .then((digest) =>
           commit((s) =>
-            freezing
-              ? freezeMaterial(s, r.id, r.attempt, digest)
-              : recordDigest(s, r.id, r.attempt, digest),
+            freezing ? freezeMaterial(s, r.id, r.attempt, digest) : recordDigest(s, r.id, r.attempt, digest),
           ),
         )
         .finally(() => verifying.current.delete(job));
@@ -190,7 +171,6 @@ function App() {
         window.scrollTo(0, 0);
       previousRoute.current = next;
       setRoute(next);
-      setMenu(false);
     };
     window.addEventListener("hashchange", changed);
     const interval = setInterval(() => commit(), 220);
@@ -223,88 +203,24 @@ function App() {
       /* Optional storage. */
     }
   }, [lang, theme]);
-  useEffect(() => {
-    if (menu) {
-      const close = (e: KeyboardEvent) => {
-        if (e.key === "Escape") setMenu(false);
-      };
-      window.addEventListener("keydown", close);
-      return () => window.removeEventListener("keydown", close);
-    }
-  }, [menu]);
-  const groups: Array<{ name: string; items: Array<[Page, string, typeof Box]> }> = [
-    {
-      name: t("运行", "Operations"),
-      items: [
-        ["overview", t("运行总览", "Operations overview"), LayoutDashboard],
-        ["traces", t("执行观测", "Observability"), Activity],
-      ],
-    },
-    {
-      name: t("基础设施", "Infrastructure"),
-      items: [["managers", t("资源管理器", "Resource managers"), Cable]],
-    },
-    {
-      name: t("项目工作区", "Workspace"),
-      items: [
-        ["projects", t("项目列表", "Projects"), FolderKanban],
-        ["instances", t("沙箱实例", "Sandbox instances"), Layers3],
-        ["templates", t("模板与快照", "Templates & snapshots"), Library],
-      ],
-    },
-    { name: t("开发者", "Developers"), items: [["sdk", t("SDK 接入", "SDK integration"), CodeXml]] },
-  ];
-  const navigation = groups.flatMap((g) => g.items);
-  const current = navigation.find((n) => n[0] === route.page)!;
-  useEffect(() => {
-    document.title = current[1] + " · AgentSandbox";
-  }, [current[1]]);
   return (
     <Locale.Provider value={lang}>
       <DeskContext.Provider value={{ store, route, commit, notify }}>
-        <div className={"sb-shell " + (menu ? "sb-menu-open" : "")}>
-          {menu && (
-            <button
-              className="sb-scrim"
-              aria-label={t("关闭导航", "Close navigation")}
-              onClick={() => setMenu(false)}
+        <ConsoleFrame
+          page={route.page}
+          link={(id) =>
+            href(id, "", id === route.page && currentListScope ? currentListScope : listScopes[id])
+          }
+          appearance={
+            <Appearance
+              lang={lang}
+              dark={theme === "dark"}
+              toggleTheme={() => setTheme(theme === "dark" ? "light" : "dark")}
+              toggleLang={() => setLang(lang === "zh" ? "en" : "zh")}
             />
-          )}
-          <aside className="sb-side">
-            <a
-              href={href("overview", "", listScopes.overview)}
-              className="sb-brand"
-              onClick={() => setMenu(false)}
-            >
-              <span>
-                <Box size={23} />
-              </span>
-              AgentSandbox
-            </a>
-            <nav aria-label={t("主要导航", "Main navigation")}>
-              {groups.map((g) => (
-                <div className="cp-navgroup" key={g.name}>
-                  <div className="sb-sidebar-heading">{g.name}</div>
-                  {g.items.map(([id, label, Icon]) => (
-                    <a
-                      href={href(
-                        id,
-                        "",
-                        id === route.page && currentListScope ? currentListScope : listScopes[id],
-                      )}
-                      key={id}
-                      data-testid={"nav-" + id}
-                      aria-current={route.page === id ? "page" : undefined}
-                      onClick={() => setMenu(false)}
-                    >
-                      <Icon size={19} />
-                      {label}
-                    </a>
-                  ))}
-                </div>
-              ))}
-            </nav>
-            <div className="sb-side-bottom">
+          }
+          identity={
+            <>
               <span className="sb-lab-icon">
                 <FlaskConical size={18} />
               </span>
@@ -312,67 +228,10 @@ function App() {
                 <b>{t("离线演示", "Offline demo")}</b>
                 <small>{t("超级管理员 · 全部项目", "Super admin · All projects")}</small>
               </div>
-            </div>
-          </aside>
-          <div className="sb-main">
-            <header className="sb-top">
-              <div className="sb-crumb">
-                <button
-                  className="sb-menu-toggle"
-                  aria-label={t("打开导航", "Open navigation")}
-                  aria-expanded={menu}
-                  onClick={() => setMenu(!menu)}
-                >
-                  <Menu size={20} />
-                </button>
-                <PanelLeft size={16} className="sb-desktop-icon" />
-                <span>{t("控制台", "Console")}</span>
-                <ChevronRight size={13} />
-                <strong>{current[1]}</strong>
-              </div>
-              <div className="sb-top-actions">
-                <Action
-                  small
-                  icon
-                  test="theme"
-                  label={
-                    theme === "light"
-                      ? t("切换深色", "Switch to dark")
-                      : t("切换浅色", "Switch to light")
-                  }
-                  onPress={() => setTheme(theme === "light" ? "dark" : "light")}
-                >
-                  {theme === "light" ? <Moon size={17} /> : <Sun size={17} />}
-                </Action>
-                <Action
-                  small
-                  test="locale"
-                  label={lang === "zh" ? "Switch to English" : "切换中文"}
-                  onPress={() => setLang(lang === "zh" ? "en" : "zh")}
-                >
-                  <Globe2 size={15} />
-                  {lang === "zh" ? "EN" : "中文"}
-                </Action>
-              </div>
-            </header>
-            <main className="sb-content" id="workspace">
-              {route.page === "overview" ? (
-                <Overview key={route.resource} />
-              ) : route.page === "managers" ? (
-                <Managers />
-              ) : route.page === "projects" ? (
-                <Projects />
-              ) : route.page === "instances" ? (
-                <Instances />
-              ) : route.page === "templates" ? (
-                <Templates />
-              ) : route.page === "sdk" ? (
-                <Sdk />
-              ) : (
-                <Traces />
-              )}
-            </main>
-            <footer className="sb-pagefoot">
+            </>
+          }
+          footer={
+            <>
               <span>
                 {t("模拟环境", "Simulation")} ·{" "}
                 {saved
@@ -382,9 +241,25 @@ function App() {
               <span>
                 {t("模拟时钟", "Simulation clock")} <code>{time(store.clock)}</code>
               </span>
-            </footer>
-          </div>
-        </div>
+            </>
+          }
+        >
+          {route.page === "overview" ? (
+            <Overview key={route.resource} />
+          ) : route.page === "managers" ? (
+            <Managers />
+          ) : route.page === "projects" ? (
+            <Projects />
+          ) : route.page === "instances" ? (
+            <Instances />
+          ) : route.page === "templates" ? (
+            <Templates />
+          ) : route.page === "sdk" ? (
+            <Sdk />
+          ) : (
+            <Traces />
+          )}
+        </ConsoleFrame>
         <div className={"sb-toast " + (message ? "visible" : "")} role="status">
           {message}
         </div>

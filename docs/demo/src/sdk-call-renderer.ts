@@ -19,6 +19,7 @@ export interface ExecutionExample {
   commentMetadataPatch?: boolean;
   lifecycleExample?: boolean;
   asyncExample?: boolean;
+  workingDirectory?: string;
   health?: { argv: string; windowMs: number };
 }
 const indent=(text:string)=>text.split("\n").map(line=>"    "+line).join("\n");
@@ -161,7 +162,7 @@ function lifecycle(q:Request,a:ExecutionExample){
 
 }
 export function renderExecutionSample(q:Request,a:ExecutionExample){
-  const l=q.language,str=(s:string)=>quote(s,l),opts=commandOptions(q,{key:a.key,trace:a.trace,clientWaitMs:a.clientWaitMs});
+  const l=q.language,str=(s:string)=>quote(s,l),opts=commandOptions(q,{key:a.key,trace:a.trace,clientWaitMs:a.clientWaitMs,workingDirectory:a.workingDirectory});
   const call=invocation(q,a,opts),variable=q.task==="write"?'receipt':'execution';
   const resultUse=background(q)?"":q.task==="write"?
     (l==="Python"?'print(receipt.operation_id)':l==="Node.js"?'console.log(receipt.operationId);':l==="Go"?'log.Print(receipt.OperationID)':'println!("{}", receipt.operation_id);'):

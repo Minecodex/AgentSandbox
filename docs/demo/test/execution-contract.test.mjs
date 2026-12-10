@@ -110,7 +110,7 @@ test("the public contract keeps queue receipts and admission failures apart from
   assert.ok(schemas.SessionTimelinePage.properties.summary.properties.changed_files);
   assert.ok(schemas.Execution.properties.started_at);
   assert.ok(spec.paths[p + "/requests/{requestId}"].get);
-  assert.deepEqual(spec.paths[p + "/evidence-policy"].put.security, [{ ConsoleAdmin: [] }]);
+  assert.deepEqual(spec.paths[p + "/evidence-policy"].put.security, [{ ConsoleAdmin: [] }, { ConsoleSession: [] }]);
   assert.ok(spec.components.securitySchemes.ProjectCredential);
   assert.ok(spec.components.securitySchemes.RunnerCredential);
 });
@@ -122,8 +122,11 @@ test("sources, output delivery and original SSH receipt policy have project-scop
     c = a.components.schemas,
     root = "/projects/{projectId}";
   assert.ok(a.paths[root + "/workspace-sources"].post.requestBody.content["multipart/form-data"]);
-  assert.ok(c.Target.oneOf[0].properties.workspace_source.$ref.endsWith("/CopiedWorkspaceSource"));
-  assert.ok(!c.Target.oneOf[3].properties.workspace_source);
+  assert.ok(c.Target.oneOf[0].properties.workspace_source.$ref.endsWith("/BoundWorkspaceSource"));
+  assert.ok(c.BoundWorkspaceSource.oneOf.some(v=>v.$ref?.endsWith("/CopiedWorkspaceSource")));
+  assert.ok(!c.Target.oneOf.find(v=>v.properties.mode.const==="connect").properties.workspace_source);
+  assert.ok(!c.Target.oneOf[0].required?.includes("mode"));
+  assert.ok(c.Target.oneOf[0].properties.resources.$ref.endsWith("/SizeOverride"));
   assert.ok(a.paths[root + "/operations/{operationId}/outputs"].get);
   assert.ok(
     a.paths[root + "/operations/{operationId}/outputs/{outputId}/content"].get.responses[200].content[
@@ -174,7 +177,7 @@ test("retention and storage contracts use one seven-day session policy and a con
     a.components.schemas.OutputStoragePolicy.properties.max_file_bytes.default,
     256 * 1024 ** 2,
   );
-  assert.deepEqual(a.paths["/projects/{projectId}/storage-policy"].put.security, [{ ConsoleAdmin: [] }]);
+  assert.deepEqual(a.paths["/projects/{projectId}/storage-policy"].put.security, [{ ConsoleAdmin: [] }, { ConsoleSession: [] }]);
   assert.ok(a.components.schemas.SourceManifest.required.includes("session_id"));
   assert.match(a.servers[0].url, /^http:\/\/192\.168\./);
   assert.ok(!Object.keys(a.paths).some((path) => /patch|apply|writeback/.test(path)));

@@ -1,0 +1,7 @@
+{
+  "id": "docker-build", "kind": "docker", "control_url": "https://sandbox.internal:8443",
+  "ca_file": "/etc/agentsandbox/ca.crt", "cert_file": "/etc/agentsandbox/runner.crt", "key_file": "/etc/agentsandbox/runner.key",
+  "state_dir": "/var/lib/agentsandbox-runner", "guest_binary": "/usr/local/bin/agentsandbox-guest",
+  "capacity_key": "engine-build-01", "capacity": {"cpu": 4, "memory_gib": 8, "disk_gib": 64},
+  "options": {"endpoint": "unix:///var/run/docker.sock", "probe_image": "debian:bookworm-slim", "handlers": {}}
+}

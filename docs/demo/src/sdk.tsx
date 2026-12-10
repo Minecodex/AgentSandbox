@@ -1,3 +1,4 @@
+import { colored } from "./code-highlight";
 import { ProjectPicker } from "./project-scope";
 import { useState } from "react";
 import { Check, CirclePlay, CodeXml, Copy, Cpu, Crosshair, Fingerprint, Terminal } from "lucide-react";
@@ -55,7 +56,6 @@ import {
   type OpenMode,
   type Source,
 } from "./sdk-target";
-import { providerPolicy } from "./provider-policy";
 import { sessionLabels as knownLabels } from "./labels";
 import { LabelEditor, Tags } from "./label-ui";
 import { WorkspaceSourceFields } from "./workspace-source-fields";
@@ -109,26 +109,7 @@ function hasCommandRunner(
   );
 }
 
-function colored(line: string) {
-  return line
-    .split(
-      /("(?:[^"\\]|\\.)*"|'[^']*'|\b(?:let|const|await|return|if|err|nil|new|async|true|false)\b|\b\d+\b)/g,
-    )
-    .map((part, i) => {
-      const cls = /^["']/.test(part)
-        ? "str"
-        : /^\d+$/.test(part)
-          ? "num"
-          : /^(let|const|await|return|if|err|nil|new|async|true|false)$/.test(part)
-            ? "kw"
-            : "";
-      return (
-        <span className={cls} key={i}>
-          {part}
-        </span>
-      );
-    });
-}
+
 export function Sdk() {
   const { store, route } = useDesk(),
     t = useWords();
@@ -358,9 +339,6 @@ function SdkWorkspace({
   const queuedAhead = instance && pendingIn(store, project, instance.id).length > 0;
   const willWait = !issue && !alreadyAccepted && Boolean(blocking || queuedAhead);
   const runnerAvailable = hasCommandRunner(store, q);
-  const templateMode = Boolean(
-    manager && manager.kind === "firecracker" && providerPolicy(manager).adapter === "opensandbox",
-  );
   const incompleteSsh = mode === "attach" && q.backend === "ssh" && !validSshTarget(q.connection);
   const exampleReady =
     !localIssue &&
@@ -381,7 +359,6 @@ function SdkWorkspace({
     ? snippet(q, source === "defaults" && mode !== "connect", {
         baseURL: serverURL,
         idempotencyKey: durableExample && !explicitKey ? undefined : submissionKey,
-        templateMode,
         lifetime,
         serviceTarget,
         advanced: advanced || Boolean(explicitKey || q.traceparent || retry),

@@ -168,7 +168,7 @@ test("a queue or guest handshake does not consume a command's runtime allowance"
     project: "atlas-search",
     managerId: "mgr-core-windows",
     backend: "windows",
-    image: "dockurr/windows:latest",
+    image: "windows-server-2022",
     size: { cpu: 2, memory: 4, disk: 64 },
     scenario: "guestBoot",
     runTimeoutMs: 1000,

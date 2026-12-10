@@ -8,7 +8,7 @@ function validMap(value: unknown, patch: boolean): boolean {
   const proto = Object.getPrototypeOf(value);
   if (proto !== Object.prototype && proto !== null) return false;
   return Object.entries(value).every(([key, entry]) =>
-    !key.startsWith("agentsandbox.io/") && !key.startsWith("opensandbox.io/") &&
+    !key.startsWith("agentsandbox.io/") &&
     (typeof entry === "string" || (patch && entry === null)),
   );
 }

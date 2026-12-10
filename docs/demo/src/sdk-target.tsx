@@ -20,8 +20,7 @@ import type { Route } from "./context";
 import { go } from "./context";
 import { Action, Field, metricName, Pick, useWords, type T } from "./ui";
 import { Empty, sizeText } from "./controls";
-import { providerGuidance, providerLaunchIssue, providerPolicy } from "./provider-policy";
-import { openSandboxCreateFields } from "./sdk-examples";
+import { providerLaunchIssue, providerPolicy } from "./provider-policy";
 
 export type OpenMode = "create" | "attach" | "connect";
 export type Source = "defaults" | "override";
@@ -178,10 +177,6 @@ export function TargetFields({
   const m = options.find((item) => item.id === q.managerId),
     instance = instances.find((i) => i.id === q.instance);
   const boundNode = q.target && projectResources(store, project.id).find((r) => r.id === q.target);
-  const policy = m ? providerPolicy(m) : undefined;
-  const golden = Boolean(policy?.fixedShape && policy.templateId);
-  const lifecycleFields =
-    policy?.adapter === "opensandbox" && mode === "create" ? openSandboxCreateFields(q) : undefined;
   const defaultMode = modeFor(project.defaults.backend),
     fitsDefault = defaultMode === mode;
   const modeBackends = backends.filter((b) => modeFor(b) === mode);
@@ -363,38 +358,16 @@ export function TargetFields({
               </p>}
               {mode === "create" && (
                 <>
-                  {m && policy?.adapter === "opensandbox" && (
-                    <div className="sb-note" data-testid="sdk-provider-guidance">
-                      <Settings2 size={16} />
-                      <div>
-                        <strong>{t("上游创建约束", "Provider launch requirements")}</strong>
-                        <p>{providerGuidance(m, t)}</p>
-                        {policy.preset && (
-                          <Action
-                            small
-                            test="sdk-provider-preset"
-                            onPress={() =>
-                              edit({ image: policy.preset!.image, size: { ...policy.preset!.size } })
-                            }
-                          >
-                            {t("使用管理器预设", "Use manager preset")}
-                          </Action>
-                        )}
-                      </div>
-                    </div>
-                  )}
                   <Field
                     title={
-                      policy?.templateId
-                        ? t("Fast Sandbox 模板 ID", "Fast Sandbox template ID")
-                        : q.backend === "windows" || q.backend === "firecracker"
+                      q.backend === "windows" || q.backend === "firecracker"
                           ? t("虚拟机镜像 / 启动模板", "VM image or boot template")
                           : t("容器镜像", "Container image")
                     }
                   >
                     <input
                       data-testid="sdk-image"
-                      readOnly={golden}
+
                       value={q.image ?? ""}
                       maxLength={256}
                       onChange={(e) => edit({ image: e.target.value })}
@@ -408,7 +381,7 @@ export function TargetFields({
                       >
                         <input
                           data-testid={"request-" + metric}
-                          readOnly={golden}
+
                           type="number"
                           min={1}
                           max={65536}
@@ -420,14 +393,6 @@ export function TargetFields({
                       </Field>
                     ))}
                   </div>
-                  {lifecycleFields && (
-                    <details className="exec-ssh" data-testid="sdk-provider-fields">
-                      <summary>
-                        {t("OpenSandbox 创建字段（摘录）", "OpenSandbox create fields (excerpt)")}
-                      </summary>
-                      <pre className="cp-codeblock">{JSON.stringify(lifecycleFields, null, 2)}</pre>
-                    </details>
-                  )}
                 </>
               )}
               {mode === "attach" && q.backend === "local" && (

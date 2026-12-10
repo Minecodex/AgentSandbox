@@ -1,0 +1,11 @@
+[Unit]
+Description=AgentSandbox Firecracker guest execution service
+After=local-fs.target
+[Service]
+Type=simple
+ExecStart=/usr/local/bin/agentsandbox-guest vsock
+Environment=ASB_STATE=/var/lib/agentsandbox
+Environment=ASB_WORKSPACE=/workspace
+Restart=on-failure
+[Install]
+WantedBy=multi-user.target

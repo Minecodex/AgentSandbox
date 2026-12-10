@@ -206,14 +206,12 @@ function InstanceForm({
     ? [manager, ...managers]
     : managers;
   const policy = manager && providerPolicy(manager);
-  const golden =
-    !snapshot && source === "image" && policy?.adapter === "opensandbox" && backend === "firecracker";
   const artifact =
     snapshot?.image ??
-    (fromTemplate ? (tpl?.image ?? "") : golden ? (policy.templateId ?? "") : image.trim());
+    (fromTemplate ? (tpl?.image ?? "") : image.trim());
   const size =
     snapshot?.size ??
-    (fromTemplate && tpl ? tpl.size : golden && policy.fixedShape ? policy.fixedShape : customSize);
+    (fromTemplate && tpl ? tpl.size : customSize);
   const connection =
     backend === "ssh"
       ? { host: host.trim(), credentialRef: identity.trim(), trustRef: trust.trim() }
@@ -388,16 +386,14 @@ function InstanceForm({
         <>
           <Field
             title={
-              golden
-                ? t("黄金模板 ID（templateId）", "Golden template ID (templateId)")
-                : t("镜像或启动构件", "Image or boot artifact")
+              t("镜像或启动构件", "Image or boot artifact")
             }
           >
             <input
               required
               data-testid="box-image"
-              readOnly={golden}
-              value={golden ? artifact : image}
+
+              value={image}
               onChange={(e) => setImage(e.target.value)}
               placeholder={
                 backend === "windows"
@@ -426,8 +422,8 @@ function InstanceForm({
                   type="number"
                   min="0.01"
                   step="any"
-                  readOnly={golden}
-                  value={(golden ? size[m] : customSize[m]) || ""}
+
+                  value={(customSize[m]) || ""}
                   onChange={(e) => setSize({ ...customSize, [m]: Number(e.target.value) })}
                 />
               </Field>
@@ -482,11 +478,11 @@ function InstanceForm({
             </span>
           </div>
         ))}
-      {manager && (policy?.adapter === "opensandbox" || manager.kind === "windows") && (
+      {manager && (manager.kind === "firecracker" || manager.kind === "windows") && (
         <div className="sb-note" data-testid="box-provider-policy">
           <Server size={16} />
           <span>{providerGuidance(manager, t)}</span>
-          {policy?.preset && !golden && !snapshot && source === "image" && (
+          {policy?.preset && !snapshot && source === "image" && (
             <Action
               small
               test="box-provider-preset"

@@ -1,8 +1,12 @@
 # SDK 的直接执行结果与一次性调用
 
+[终端、流式服务、持久卷、初始化与模板预热](runtime-sdk.md)提供四语言入口和限制。
+
+[自研 Harness 的完整工具与能力对照](harness.md)包含文件、环境变量、服务访问、续租、暂停恢复、快照和模板 API。未知选项明确报错；不同原生后端的限制以能力报告和原回执为准。
+
 [打开 SDK](demo/index.html#sdk?project=atlas-search) · [命令查回、Metadata 与 Shell](commands-and-sessions.md) · [OpenAPI 草案](contracts/execution.openapi.json)
 
-SDK 保留项目和 Agent 业务会话，普通前台调用直接返回 `Execution`。平台内部的受理、排队、原生回执、证据上传和回收仍独立推进。示例不要求调用方创建 operation，也不要求对普通结果再调用 `job.wait()`。当前页面和结果投影是离线模型，真实语言 SDK 与执行器尚未接入。
+SDK 保留项目和 Agent 业务会话，普通前台调用直接返回 `Execution`。平台内部的受理、排队、原生回执、证据上传和回收仍独立推进。示例不要求调用方创建 operation，也不要求对普通结果再调用 `job.wait()`。真实服务由 Rust Server、Runner 和来宾执行器提供，四种 SDK 可直接连接私有 API。页面中的离线示例使用相同的调用语义。[运行与安装](platform.md)
 
 [一次调用示例界面](demo/previews/sdk-run-once.png) · [Execution 返回值界面](demo/previews/sdk-execution-result.png)
 
@@ -19,6 +23,8 @@ print(execution.id, execution.exit_code)
 前台 `run()` 与 `run_in_session()` 在取得权威执行结果后返回，输出流可以在等待期间持续交给回调。Shell 命令继续使用原 Shell ID，显式传入的单次目录放入选项；省略目录时不重置 Shell 的持久目录。文件 API 直接返回文件提交回执，文件或命令的追踪索引可以随后补传。
 
 每个普通示例只包含用户选择的调用，不附加写文件或其他后续动作。高级异步需求可以显式使用 `commands.submit()` 获取句柄，再等待原结果；这些入口不会改变普通 `run()` 的语义。
+
+项目配置在服务端按字段合并。调用覆盖值优先，其次为模板、项目和平台默认值。只覆盖 CPU 会继续继承内存和磁盘，省略运行类型时在合并完成后决定创建或接入。项目的 ssh 配置可以提供 host、credential_ref、trust_ref 三个默认连接引用。
 
 ## 一次性执行
 
@@ -62,6 +68,8 @@ for item in report.files:
 
 `wait()` 默认只观察 30 秒，可以用语言对应的 `client_wait_timeout`／`clientWaitTimeoutMs` 显式覆盖，也可取消本地观察。所有文件都成为 `ready`、`missing` 或 `failed` 才算 `settled=true`；某个必需文件已失败、其他文件仍在暂存时，汇总可以是 `failed`，但仍未全部交付完毕。等待超时返回 `ClientWaitTimeout`，携带本次逐文件快照，不重跑命令、不取消上传。已确定的文件缺失或交付失败通过结果报告，不作为整体等待异常。
 
+Go 的 `outputs.Wait(ctx)` 在轮询间隔、等待 HTTP 响应头或读取响应体期间达到上下文截止时间，均返回 `*ClientWaitTimeout`，错误的 `Snapshot` 和返回值携带最近一次完整读取的逐文件报告。首次读取即超时时报告为 `pending`、`settled=false`，没有可确认的文件项。显式取消保留 `context.Canceled`，授权和其他传输错误保留原错误类型。`Release.Wait(ctx)` 同样在 HTTP 请求超时时携带最近一次释放回执。所有这些本地观察结束都不重发命令或撤销远端工作。
+
 `download(path)` 返回该文件的 `download_status`（`downloaded`、`unavailable`、`failed`）、原交付状态、原因和成功时的原始字节；摘要校验失败只影响该项。示例先检查并下载各可用文件，不在首个必需文件失败处退出。命令退出 0 与必需产物交付失败可以同时存在。文件 API 的提交回执提供相同产物句柄。环境删除后仍按原项目、操作和尝试读取，统一随业务会话 7 天到期；查询和下载均不续期。
 
 ## RunCommandOpts 与三个时间边界
@@ -102,3 +110,5 @@ SDK 将运行上限转换为提交协议的 `run_timeout_ms`，队列上限转�
 纯 SSH 缺少可查询的原生进程句柄，不能保证断线时能够杀死远端进程。按既定五次重试策略结案后只确认平台连接释放，`command_stop_confirmed=false`；远端结果仍未知，用户 VM 保留。这一限制不能通过关闭本地客户端消除。
 
 可复用工作区默认继续保留，SDK 页可查看上述显式操作的注释示例。普通观察超时不隐式执行这些操作。一次性作业由 `run_once()` 持有清理职责，文件交付和整条业务会话继续采用统一 7 天留存。
+
+四个 SDK 在请求头 `X-AgentSandbox-SDK` 标记客户端语言，控制面在首次受理时记录它用于执行观测筛选；重试保留原调用的标记，未上报的旧记录显示为空。

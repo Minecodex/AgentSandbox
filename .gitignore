@@ -8,3 +8,12 @@ playwright-report/
 !.env.example
 .DS_Store
 Thumbs.db
+target/
+artifacts/
+deploy/install.yaml
+deploy/values.local.yaml
+runner-pki/
+__pycache__/
+*.pyc
+*.egg-info/
+.venv/

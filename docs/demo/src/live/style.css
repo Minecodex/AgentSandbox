@@ -1,0 +1,362 @@
+/* The application frame, KPI cards, list panels, tables, tabs and pager are shared with the demo. */
+.asb-signout {
+  margin-inline-start: auto;
+  flex: none;
+}
+.asb-trend-wrap {
+  position: relative;
+  display: grid;
+  min-width: 0;
+}
+.asb-sample-note {
+  position: absolute;
+  inset-inline: 12px;
+  top: 50%;
+  text-align: center;
+  pointer-events: none;
+  color: #d8e6ff;
+  font-size: 13px;
+}
+.asb-id {
+  display: inline-block;
+  max-width: 16ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  vertical-align: middle;
+}
+.asb-operation-name strong {
+  max-width: 29ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sb-placement .sb-cardhead-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.asb-live .sb-node > span:last-child {
+  min-width: 0;
+}
+.asb-live .sb-node small {
+  max-width: 30ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.asb-live .sb-side-bottom > div {
+  min-width: 0;
+}
+.asb-live .sb-side-bottom small {
+  white-space: normal;
+}
+.asb-live .sdk-example-choice button[aria-pressed="true"] {
+  text-decoration: underline;
+}
+.live-between,
+.live-toolbar,
+.live-check {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.live-between {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.live-pad {
+  padding: 17px 19px;
+}
+.live-table .sb-link {
+  text-align: start;
+}
+.live-toolbar,
+.live-tabs {
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+.live-toolbar {
+  align-items: flex-end;
+  gap: 10px;
+}
+.live-toolbar .sb-action.button {
+  height: 36px;
+  min-height: 36px;
+}
+.live-toolbar > .sb-field {
+  min-width: 0;
+}
+.live-toolbar input:not([type="checkbox"]) {
+  height: 36px;
+  font: 13px/1.4 var(--font);
+}
+.live-tabs button {
+  border-radius: 6px;
+  padding: 6px 9px;
+}
+.live-form,
+.live-stack {
+  display: grid;
+  gap: 15px;
+  min-width: 0;
+}
+.live-form input:not([type="checkbox"]),
+.live-toolbar input,
+.live-form textarea,
+.live-form select,
+.live-stack input:not([type="checkbox"]) {
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--surface);
+  color: var(--ink);
+  padding: 8px 10px;
+  min-width: 0;
+  max-width: 100%;
+}
+.live-form input:not([type="checkbox"]),
+.live-stack input:not([type="checkbox"]) {
+  height: 36px;
+  width: 100%;
+  font: 13px/1.4 var(--font);
+}
+.live-form select {
+  height: 36px;
+  padding: 0 32px 0 11px;
+  font: 13px/1.4 var(--font);
+}
+.live-form .sb-field {
+  min-width: 0;
+  gap: 7px;
+}
+.live-form .sb-field > span:first-child {
+  font-size: 13px;
+  line-height: 20px;
+}
+.live-form .sb-pick {
+  width: 100%;
+  max-width: 100%;
+}
+.live-form .sb-pick select {
+  width: 100%;
+}
+.live-check input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  flex: none;
+}
+.live-form textarea {
+  width: 100%;
+  font-family: monospace;
+}
+.live-form fieldset {
+  border: 1px solid var(--line);
+  padding: 8px 12px;
+  border-radius: 7px;
+}
+.live-check {
+  margin: 5px 0;
+}
+.live-status {
+  display: inline-flex;
+  white-space: nowrap;
+  background: var(--tint);
+  color: var(--ink);
+  padding: 3px 7px;
+  border-radius: 5px;
+  font-size: 12px;
+}
+.st-succeeded,
+.st-complete,
+.st-confirmed,
+.st-ready {
+  color: var(--good);
+  background: var(--good-bg);
+}
+.st-failed,
+.st-error,
+.st-conflict {
+  color: var(--bad);
+  background: var(--bad-bg);
+}
+.st-unknown,
+.st-partial,
+.st-draining,
+.st-gap {
+  color: var(--warn);
+  background: var(--warn-bg);
+}
+.live-split,
+.live-metrics {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+.live-metrics {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.live-metrics strong {
+  font-size: 32px;
+}
+.live-empty {
+  padding: 22px 8px;
+  text-align: center;
+  color: var(--muted);
+}
+.live-code,
+.live-event pre {
+  font-family: "IBM Plex Mono", monospace;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 12px;
+}
+.live-code {
+  padding: 15px;
+  background: var(--tint);
+  border-radius: 8px;
+}
+.live-chart {
+  width: 100%;
+  height: 145px;
+  margin: 12px 0;
+}
+.live-def {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 9px 16px;
+}
+.live-def dt,
+.live-event small {
+  color: var(--muted);
+}
+.live-def dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.live-event {
+  padding: 12px;
+  border-inline-start: 2px solid var(--sb-blue);
+  background: var(--tint);
+  border-radius: 4px;
+}
+.live-event strong,
+.live-event small {
+  display: block;
+}
+.live-diff {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.live-diff pre {
+  padding: 6px;
+}
+.live-toast {
+  position: fixed;
+  bottom: 22px;
+  right: 22px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  padding: 12px 16px;
+  border-radius: 10px;
+  z-index: 99;
+}
+@media (max-width: 760px) {
+  .live-split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .live-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .live-pad {
+    padding: 12px;
+  }
+}
+.live-session-summary .live-def {
+  grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
+  border-block: 1px solid var(--line);
+  padding: 12px 0;
+  margin: 10px 0;
+}
+.live-session-summary dd {
+  font-weight: 650;
+}
+
+.live-capacity {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 20px;
+}
+.live-capacity > div {
+  display: grid;
+  gap: 5px;
+}
+.live-capacity progress {
+  width: 100%;
+  accent-color: var(--sb-blue);
+}
+
+.live-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 12px;
+}
+.live-fields > * {
+  min-width: 0;
+}
+.live-timeline {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  gap: 16px;
+}
+.live-timeline > li {
+  border-inline-start: 2px solid var(--line);
+  padding-inline-start: 14px;
+  min-width: 0;
+}
+.live-timeline .live-between {
+  flex-wrap: wrap;
+  overflow-wrap: anywhere;
+}
+.live-timeline time {
+  color: var(--muted);
+  font-size: 12px;
+}
+.live-timeline .live-event {
+  margin-top: 8px;
+}
+.asb-before,
+.asb-after {
+  margin: 0;
+  padding: 4px 10px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font: 12px/1.6 var(--mono);
+}
+.asb-before {
+  background: var(--bad-bg);
+  color: var(--bad);
+}
+.asb-after {
+  background: var(--good-bg);
+  color: var(--good);
+}
+.live-timeline {
+  margin: 0;
+  padding: 12px 16px;
+}
+.asb-selected {
+  font-weight: 650;
+  border-bottom: 2px solid var(--accent);
+}
+.asb-live .timeline-lane b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.asb-evidence-state {display:inline-flex;gap:4px;flex-wrap:wrap;align-items:center;}
+.asb-phase-body {padding:16px 20px;}
+.asb-phase-row {display:grid;grid-template-columns:minmax(180px,1fr) minmax(80px,2fr) 100px;align-items:center;gap:16px;padding:9px 0;}
+.asb-phase-row small {display:block;color:var(--muted);font-size:11px;margin-top:4px;}
+.asb-phase-row i {display:block;height:7px;background:var(--line);border-radius:8px;overflow:hidden;}
+.asb-phase-row em {display:block;min-width:2px;height:100%;background:var(--accent,#556aff);}
+.asb-phase-row code {text-align:right;}
+@media(max-width:640px){.asb-phase-row{grid-template-columns:minmax(130px,1fr) 65px;gap:8px}.asb-phase-row i{display:none;}}
+
+.live-terminal-output{min-height:260px;max-height:540px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;tab-size:4}.live-stack details pre{max-height:360px;overflow:auto}

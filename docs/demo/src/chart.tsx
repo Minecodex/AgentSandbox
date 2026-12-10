@@ -1,6 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { Activity } from "lucide-react";
-import type { Resource } from "./model";
+export interface TrendResource {
+  id: string;
+  name: string;
+  samples: { at: number; cpu: number | null; memory: number | null; disk: number | null }[];
+}
 import { metrics } from "./model";
 import { metricName, Panel, Pick, time, useWords } from "./ui";
 
@@ -10,11 +14,13 @@ export function Trend({
   selected,
   select,
   clock,
+  windows = [30, 15],
 }: {
-  resources: Resource[];
-  selected: Resource;
+  resources: Pick<TrendResource, "id" | "name">[];
+  selected: TrendResource;
   select: (id: string) => void;
   clock: number;
+  windows?: number[];
 }) {
   const t = useWords();
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -64,14 +70,22 @@ export function Trend({
       }
       for (const metric of metrics) {
         ctx.beginPath();
-        samples.forEach((s, i) =>
-          i ? ctx.lineTo(x(s.at), y(s[metric])) : ctx.moveTo(x(s.at), y(s[metric])),
-        );
+        let gap = true;
+        for (const sample of samples) {
+          const value = sample[metric];
+          if (value === null) {
+            gap = true;
+            continue;
+          }
+          if (gap) ctx.moveTo(x(sample.at), y(value));
+          else ctx.lineTo(x(sample.at), y(value));
+          gap = false;
+        }
         ctx.strokeStyle = colors[metric];
         ctx.lineWidth = metric === "cpu" ? 2.7 : 2;
         ctx.lineJoin = "round";
         ctx.stroke();
-        if (metric === "cpu" && samples.length > 1) {
+        if (metric === "cpu" && samples.length > 1 && samples.every((s) => s.cpu !== null)) {
           ctx.lineTo(x(samples.at(-1)!.at), bottom);
           ctx.lineTo(x(samples[0].at), bottom);
           ctx.closePath();
@@ -81,7 +95,7 @@ export function Trend({
           ctx.fillStyle = shade;
           ctx.fill();
         }
-        if (active) {
+        if (active && active[metric] !== null) {
           ctx.beginPath();
           ctx.arc(x(active.at), y(active[metric]), 3, 0, Math.PI * 2);
           ctx.fillStyle = colors[metric];
@@ -108,10 +122,7 @@ export function Trend({
             setMinutes(v);
             setPoint(null);
           }}
-          options={[
-            ["30", t("近 30 分钟", "Last 30 min")],
-            ["15", t("近 15 分钟", "Last 15 min")],
-          ]}
+          options={windows.map((n) => [String(n), t(`近 ${n} 分钟`, `Last ${n} min`)])}
         />
       </div>
       <div className="sb-trend-source">
@@ -152,14 +163,12 @@ export function Trend({
             const rect = e.currentTarget.getBoundingClientRect();
             const target =
               clock -
-              (1 -
-                Math.max(0, Math.min(1, (e.clientX - rect.left - 28) / Math.max(1, rect.width - 37)))) *
+              (1 - Math.max(0, Math.min(1, (e.clientX - rect.left - 28) / Math.max(1, rect.width - 37)))) *
                 Number(minutes) *
                 60_000;
             setPoint(
               samples.reduce(
-                (best, s, i) =>
-                  Math.abs(s.at - target) < Math.abs(samples[best].at - target) ? i : best,
+                (best, s, i) => (Math.abs(s.at - target) < Math.abs(samples[best].at - target) ? i : best),
                 0,
               ),
             );
@@ -175,7 +184,7 @@ export function Trend({
         {metrics.map((m) => (
           <span key={m}>
             <i style={{ background: colors[m] }} />
-            {metricName(m, t)} <b>{active ? active[m] + "%" : "—"}</b>
+            {metricName(m, t)} <b>{active?.[m] != null ? Math.round(active[m]) + "%" : "—"}</b>
           </span>
         ))}
       </div>

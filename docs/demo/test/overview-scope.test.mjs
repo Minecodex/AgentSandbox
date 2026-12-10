@@ -112,6 +112,7 @@ function ready(s, n) {
   return status(n, s.clock) === "ready" && !resourceGate(s, n);
 }
 async function assertPlatformTotals(page, s) {
+  await page.locator(".sb-stats .sb-stat strong").first().waitFor();
   const nodes = nodesFor(s);
   const expected = [
     s.managers.length,

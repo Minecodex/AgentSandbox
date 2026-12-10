@@ -4,16 +4,12 @@ import { Cable, CheckCheck, ChevronLeft, Gauge, Network, Pencil, Plus } from "lu
 import { go, useDesk } from "./context";
 import { Definition, Empty, Flag, SearchField, useChange, ViewTabs } from "./controls";
 import { Action, age, Dialog, Field, icons, Panel, Pick, time, Title, useWords, type T } from "./ui";
-import { backendNames, metrics } from "./model";
+import { backendNames } from "./model";
 import {
   isContainerProvider,
-  supportsLifecycle,
   providerGuidance,
   providerName,
   providerPolicy,
-  policySize,
-  type ProviderAdapter,
-  type IsolationProfile,
 } from "./provider-policy";
 import { fleetCapacity, ManagerNodes, reportedNodes } from "./manager-nodes";
 import {
@@ -108,17 +104,6 @@ const probeReason = (v: ProbeIssue, t: T) =>
   })[v];
 function fields(m: ManagerInput, t: T) {
   const kind = m.kind;
-  if (m.config.adapter === "opensandbox")
-    return {
-      endpoint: t("OpenSandbox 生命周期端点", "OpenSandbox Lifecycle endpoint"),
-      credential: t("OpenSandbox API 密钥引用", "OpenSandbox API key reference"),
-      scope:
-        kind === "firecracker"
-          ? t("已发布黄金模板 ID", "Published golden template ID")
-          : kind === "kubernetes"
-            ? t("服务端命名空间", "Server namespace")
-            : "",
-    };
   return {
     endpoint:
       kind === "docker"
@@ -149,11 +134,6 @@ function fields(m: ManagerInput, t: T) {
   };
 }
 function prerequisites(m: ManagerInput, t: T) {
-  if (m.config.adapter === "opensandbox")
-    return t(
-      "验证 Lifecycle API 身份、已部署的 Server 配置及执行回执。",
-      "Verify Lifecycle API credentials, the deployed Server profile and a sandbox execution receipt.",
-    );
   const kind = m.kind;
   const checks: Record<ManagerKind, string> = {
     local: t(
@@ -208,7 +188,6 @@ function ManagerForm({ old, kind, close }: { old?: Manager; kind: ManagerKind; c
   );
   const c = draft.config,
     f = fields(draft, t);
-  const lifecycle = c.adapter === "opensandbox";
   function field<K extends keyof ManagerConnection>(key: K, value: ManagerConnection[K]) {
     set({ ...draft, config: { ...c, [key]: value } });
   }
@@ -269,24 +248,6 @@ function ManagerForm({ old, kind, close }: { old?: Manager; kind: ManagerKind; c
               />
             )}
           </Field>
-          <Field title={t("接入适配器", "Provider adapter")}>
-            {supportsLifecycle(draft.kind) ? (
-              <Pick
-                test="manager-adapter"
-                label={t("接入适配器", "Provider adapter")}
-                value={c.adapter ?? "native"}
-                change={(value) =>
-                  set({ ...draft, config: connectionDefaults(draft.kind, value as ProviderAdapter) })
-                }
-                options={[
-                  ["native", t("原生接入", "Native")],
-                  ["opensandbox", "OpenSandbox Lifecycle API"],
-                ]}
-              />
-            ) : (
-              <input readOnly value={t("原生接入", "Native")} />
-            )}
-          </Field>
           <Field title={t("连接方式", "Connection mode")}>
             <Pick
               test="manager-mode"
@@ -307,7 +268,7 @@ function ManagerForm({ old, kind, close }: { old?: Manager; kind: ManagerKind; c
                   },
                 })
               }
-              options={lifecycle ? [["lifecycle", "OpenSandbox Lifecycle API"]] : modes[draft.kind]}
+              options={modes[draft.kind]}
             />
           </Field>
           <Field title={f.endpoint}>
@@ -316,9 +277,7 @@ function ManagerForm({ old, kind, close }: { old?: Manager; kind: ManagerKind; c
               value={c.endpoint}
               onChange={(e) => field("endpoint", e.target.value)}
               placeholder={
-                lifecycle
-                  ? "https://sandbox.example.invalid"
-                  : draft.kind === "kubernetes"
+                draft.kind === "kubernetes"
                     ? "https://cluster.example.invalid:6443"
                     : draft.kind === "docker"
                       ? "tcp://engine.example.invalid:2376"
@@ -361,7 +320,7 @@ function ManagerForm({ old, kind, close }: { old?: Manager; kind: ManagerKind; c
               />
             </Field>
           )}
-          {draft.kind === "kubernetes" && !lifecycle && (
+          {draft.kind === "kubernetes" && (
             <Field title={t("已有预热池引用（选填）", "Existing warm pool reference (optional)")}>
               <input
                 data-testid="manager-warm-pool"
@@ -371,22 +330,7 @@ function ManagerForm({ old, kind, close }: { old?: Manager; kind: ManagerKind; c
               />
             </Field>
           )}
-          {isContainerProvider(draft.kind) && lifecycle && (
-            <Field title={t("服务端固定隔离配置", "Pinned server isolation")}>
-              <Pick
-                label={t("服务端固定隔离配置", "Pinned server isolation")}
-                test="manager-isolation"
-                value={c.isolationProfile ?? "standard"}
-                change={(value) => field("isolationProfile", value as IsolationProfile)}
-                options={[
-                  ["standard", t("标准容器", "Standard containers")],
-                  ["gvisor", "gVisor"],
-                  ["kata", "Kata"],
-                ]}
-              />
-            </Field>
-          )}
-          {isContainerProvider(draft.kind) && !lifecycle && (
+          {isContainerProvider(draft.kind) && (
             <>
               <Field title={t("gVisor 处理器（选填）", "gVisor handler (optional)")}>
                 <input
@@ -407,44 +351,6 @@ function ManagerForm({ old, kind, close }: { old?: Manager; kind: ManagerKind; c
             </>
           )}
         </div>
-        {lifecycle && draft.kind === "firecracker" && (
-          <>
-            <h3 className="cp-section-title">
-              {t("上游黄金模板的固定规格", "Fixed upstream template size")}
-            </h3>
-            <div className="sb-sizefields">
-              {metrics.map((k) => (
-                <Field
-                  key={k}
-                  title={
-                    k === "cpu"
-                      ? "vCPU"
-                      : k === "memory"
-                        ? t("内存 (GiB)", "RAM (GiB)")
-                        : t("磁盘 (GiB)", "Disk (GiB)")
-                  }
-                >
-                  <input
-                    type="number"
-                    step="any"
-                    min="0"
-                    data-testid={"manager-shape-" + k}
-                    value={c.fixedShape?.[k] || ""}
-                    onChange={(e) =>
-                      field("fixedShape", {
-                        cpu: 0,
-                        memory: 0,
-                        disk: 0,
-                        ...c.fixedShape,
-                        [k]: Number(e.target.value),
-                      })
-                    }
-                  />
-                </Field>
-              ))}
-            </div>
-          </>
-        )}
         <p className="sb-help" data-testid="manager-policy-preview">
           {providerGuidance(draft, t)}
         </p>
@@ -507,15 +413,11 @@ function Connection({ m, edit }: { m: Manager; edit: () => void }) {
     f = fields(m, t);
   const policy = providerPolicy(m);
   const mode =
-    c.adapter === "opensandbox"
-      ? "OpenSandbox Lifecycle API"
-      : (modes[m.kind].find(([id]) => id === c.mode)?.[1] ?? c.mode);
+    (modes[m.kind].find(([id]) => id === c.mode)?.[1] ?? c.mode);
   const profileChecks = policy.runtimes.map((backend) => ({
     backend,
     handler:
-      policy.adapter === "opensandbox"
-        ? t("服务端配置", "Server profile")
-        : backend === "gvisor"
+      backend === "gvisor"
           ? c.gvisorHandler
           : backend === "kata"
             ? c.kataHandler
@@ -596,24 +498,6 @@ function Connection({ m, edit }: { m: Manager; edit: () => void }) {
           <p className="sb-help" data-testid="manager-policy">
             {providerGuidance(m, t)}
           </p>
-          {policy.preset && (
-            <Definition
-              items={[
-                [
-                  policy.templateId
-                    ? t("模板引用（templateId）", "Template reference (templateId)")
-                    : t("推荐启动镜像", "Suggested boot image"),
-                  <code data-testid="manager-preset-artifact">{policy.preset.image}</code>,
-                ],
-                [
-                  policy.fixedShape
-                    ? t("固定规格", "Fixed allocation")
-                    : t("可用的最小规格", "Minimum allocation"),
-                  policySize(policy.preset.size, t),
-                ],
-              ]}
-            />
-          )}
         </div>
       </Panel>
       <Panel>

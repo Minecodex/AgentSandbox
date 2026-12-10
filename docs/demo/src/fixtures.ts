@@ -70,7 +70,7 @@ export function catalog(clock: number) {
             ["node-ci", "kubernetes", "node:22-alpine", [3000]],
             ["isolated-python", "gvisor", "python:3.12-slim", []],
             ["kata-build", "kata", "debian:bookworm-slim", []],
-            ["windows-dev", "windows", "dockurr/windows:latest", [8080]],
+            ["windows-dev", "windows", "windows-11-runner", [8080]],
           ]
         : [["python-workbench", "docker", "python:3.12-slim", []]];
     for (const [name, backend, image, ports] of examples) {

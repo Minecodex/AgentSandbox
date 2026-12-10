@@ -1,0 +1,83 @@
+{{- if and .Values.dataGateway.enabled (ne (int .Values.server.replicas) 1) }}{{ fail "dataGateway requires server.replicas=1; configure a shared gateway before scaling" }}{{ end }}
+{{- $root := . }}
+{{- $access := printf "%s-access" .Release.Name }}
+{{- $db := ternary $access .Values.postgres.externalSecret .Values.postgres.managed }}
+{{- $s3 := ternary $access .Values.s3.externalSecret .Values.s3.managed }}
+{{- $admin := default $access .Values.admin.existingSecret }}
+{{- $adminSecret := lookup "v1" "Secret" .Release.Namespace $admin }}
+{{- $privateSalt := randAlphaNum 48 }}
+{{- if $adminSecret }}{{ $privateSalt = toJson $adminSecret.data }}{{ end }}
+{{- $adminRevision := printf "%s|%s|%s|%t|%s" $privateSalt .Values.admin.username .Values.admin.password .Values.admin.cookieSecure .Values.admin.publicOrigin | sha256sum }}
+{{- range $role := list "server" "worker" }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: {{ $root.Release.Name }}-{{ $role }}}
+spec:
+  replicas: {{ (index $root.Values $role).replicas }}
+  {{- if and (eq $role "server") $root.Values.dataGateway.enabled }}
+  strategy: {type: Recreate}
+  {{- end }}
+  selector: {matchLabels: {app: {{ $root.Release.Name }}-{{ $role }}}}
+  template:
+    metadata:
+      labels: {app: {{ $root.Release.Name }}-{{ $role }}}
+      {{- if eq $role "server" }}
+      annotations: {agentsandbox.io/console-config: {{ $adminRevision | quote }}}
+      {{- end }}
+    spec:
+      automountServiceAccountToken: false
+      containers:
+        - name: {{ $role }}
+          image: {{ printf "%s:%s" $root.Values.image.repository $root.Values.image.tag | quote }}
+          imagePullPolicy: {{ $root.Values.image.pullPolicy }}
+          command: ["/usr/local/bin/agentsandbox-server"]
+          args: [{{ $role | quote }}]
+          securityContext: {allowPrivilegeEscalation: false, runAsNonRoot: true, readOnlyRootFilesystem: true, capabilities: {drop: ["ALL"]}}
+          resources: {{ index $root.Values.resources $role | toJson }}
+          env:
+            - {name: ASB_EXTERNAL_WORKER, value: "1"}
+            - {name: ASB_BIND, value: "0.0.0.0:8080"}
+            - {name: ASB_INTERNAL_BIND, value: "0.0.0.0:8443"}
+            - {name: ASB_WEB_DIR, value: "/opt/agentsandbox/web"}
+            - {name: ASB_DATABASE_URL, valueFrom: {secretKeyRef: {name: {{ required "postgres.externalSecret is required for external PostgreSQL" $db }}, key: database-url}}}
+            {{- if eq $role "server" }}
+            - {name: ASB_ADMIN_TOKEN, valueFrom: {secretKeyRef: {name: {{ default $access $root.Values.admin.existingSecret }}, key: admin}}}
+            - {name: ASB_ADMIN_USERNAME, valueFrom: {secretKeyRef: {name: {{ $admin }}, key: admin-username}}}
+            - {name: ASB_ADMIN_PASSWORD, valueFrom: {secretKeyRef: {name: {{ $admin }}, key: admin-password}}}
+            - {name: ASB_COOKIE_SECURE, value: {{ $root.Values.admin.cookieSecure | quote }}}
+            - {name: ASB_PUBLIC_ORIGIN, value: {{ $root.Values.admin.publicOrigin | quote }}}
+            {{- if $root.Values.dataGateway.enabled }}
+            - {name: ASB_DATA_PUBLIC_ORIGIN, value: {{ required "dataGateway.publicOrigin required" $root.Values.dataGateway.publicOrigin | quote }}}
+            - {name: ASB_DATA_DOMAIN, value: {{ $root.Values.dataGateway.domain | quote }}}
+            - {name: ASB_DATA_BIND, value: "0.0.0.0:8081"}
+            {{- end }}
+            {{- end }}
+            - {name: ASB_S3_ENDPOINT, value: {{ ternary (printf "http://%s-objects:8333" $root.Release.Name) $root.Values.s3.endpoint $root.Values.s3.managed | required "s3.endpoint required" | quote }}}
+            - {name: ASB_S3_BUCKET, value: {{ $root.Values.s3.bucket | quote }}}
+            - {name: ASB_S3_REGION, value: {{ $root.Values.s3.region | quote }}}
+            - {name: ASB_S3_ACCESS_KEY, valueFrom: {secretKeyRef: {name: {{ required "s3.externalSecret required" $s3 }}, key: s3-access}}}
+            - {name: ASB_S3_SECRET_KEY, valueFrom: {secretKeyRef: {name: {{ $s3 }}, key: s3-secret}}}
+            {{- if eq $role "server" }}
+            - {name: ASB_TLS_CERT, value: /pki/tls.crt}
+            - {name: ASB_TLS_KEY, value: /pki/tls.key}
+            - {name: ASB_RUNNER_CA, value: /pki/ca.crt}
+          readinessProbe: {httpGet: {path: /readyz, port: 8080}, periodSeconds: 10}
+          livenessProbe: {httpGet: {path: /healthz, port: 8080}, initialDelaySeconds: 20}
+          volumeMounts: [{name: tls, mountPath: /pki, readOnly: true}]
+      volumes: [{name: tls, secret: {secretName: {{ $root.Release.Name }}-tls}}]
+            {{- end }}
+{{- end }}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: {{ .Release.Name }}-api}
+spec:
+  type: {{ .Values.service.type }}
+  selector: {app: {{ .Release.Name }}-server}
+  ports:
+    - {name: http, port: {{ .Values.service.publicPort }}, targetPort: 8080}
+    - {name: runner-mtls, port: {{ .Values.service.runnerPort }}, targetPort: 8443}
+    {{- if .Values.dataGateway.enabled }}
+    - {name: data-gateway, port: {{ .Values.service.dataPort }}, targetPort: 8081}
+    {{- end }}
