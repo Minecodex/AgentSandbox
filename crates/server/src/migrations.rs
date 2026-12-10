@@ -44,15 +44,16 @@ async fn apply_once(db: &PgPool) -> Result<()> {
     if !exists {
         sqlx::query("CREATE TABLE asb_schema_versions(version integer PRIMARY KEY,sha256 text NOT NULL,applied_at timestamptz NOT NULL DEFAULT now())").execute(&mut *tx).await?;
     }
-    for &(version, sql) in MIGRATIONS {
-        let sha = asb_protocol::digest(sql);
+    for &(version, source) in MIGRATIONS {
+        let sql = normalize_sql(source);
+        let sha = asb_protocol::digest(&sql);
         let old: Option<String> =
             sqlx::query_scalar("SELECT sha256 FROM asb_schema_versions WHERE version=$1")
                 .bind(version)
                 .fetch_optional(&mut *tx)
                 .await?;
         if let Some(prior) = old {
-            if prior != sha {
+            if !checksum_matches(&prior, &sql) {
                 bail!(
                     "Applied migration {version} differs from this binary; append a migration instead of editing the installed version / 已应用的迁移发生变化"
                 );
@@ -65,7 +66,7 @@ async fn apply_once(db: &PgPool) -> Result<()> {
         sqlx::query("SET LOCAL lock_timeout='5s'")
             .execute(&mut *tx)
             .await?;
-        sqlx::raw_sql(sql).execute(&mut *tx).await?;
+        sqlx::raw_sql(&sql).execute(&mut *tx).await?;
         sqlx::query("INSERT INTO asb_schema_versions(version,sha256) VALUES($1,$2)")
             .bind(version)
             .bind(sha)
@@ -74,4 +75,72 @@ async fn apply_once(db: &PgPool) -> Result<()> {
     }
     tx.commit().await?;
     Ok(())
+}
+
+fn normalize_sql(sql: &str) -> String {
+    sql.replace("\r\n", "\n")
+}
+
+fn checksum_matches(prior: &str, sql: &str) -> bool {
+    let normalized = normalize_sql(sql);
+    prior == asb_protocol::digest(&normalized)
+        || prior == asb_protocol::digest(normalized.replace('\n', "\r\n"))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn checkout_line_endings_do_not_change_migration_identity() {
+        let lf = "CREATE TABLE example(id integer);\nSELECT 1;\n";
+        let crlf = lf.replace('\n', "\r\n");
+        for source in [lf, &crlf] {
+            assert!(checksum_matches(&asb_protocol::digest(lf), source));
+            assert!(checksum_matches(&asb_protocol::digest(&crlf), source));
+            assert!(!checksum_matches(
+                &asb_protocol::digest(lf.replace("SELECT 1", "SELECT 2")),
+                source
+            ));
+        }
+    }
+
+    #[tokio::test]
+    #[ignore = "requires a fresh disposable PostgreSQL database via ASB_TEST_DATABASE_URL"]
+    async fn legacy_checksum_history_is_preserved_without_reapplying_ddl() -> Result<()> {
+        let db = sqlx::PgPool::connect(&std::env::var("ASB_TEST_DATABASE_URL")?).await?;
+        let legacy = normalize_sql(MIGRATIONS[0].1).replace('\n', "\r\n");
+        sqlx::raw_sql(&legacy).execute(&db).await?;
+        sqlx::query("CREATE TABLE asb_schema_versions(version integer PRIMARY KEY,sha256 text NOT NULL,applied_at timestamptz NOT NULL DEFAULT now())").execute(&db).await?;
+        let prior = asb_protocol::digest(&legacy);
+        sqlx::query("INSERT INTO asb_schema_versions(version,sha256)VALUES(1,$1)")
+            .bind(&prior)
+            .execute(&db)
+            .await?;
+        sqlx::query("INSERT INTO asb_projects(id,name)VALUES('preserved','Preserved')")
+            .execute(&db)
+            .await?;
+        apply(&db).await?;
+        apply(&db).await?;
+        let saved: String =
+            sqlx::query_scalar("SELECT sha256 FROM asb_schema_versions WHERE version=1")
+                .fetch_one(&db)
+                .await?;
+        assert_eq!(saved, prior);
+        let count: i64 = sqlx::query_scalar("SELECT count(*) FROM asb_schema_versions")
+            .fetch_one(&db)
+            .await?;
+        assert_eq!(count, MIGRATIONS.len() as i64);
+        let name: String = sqlx::query_scalar("SELECT name FROM asb_projects WHERE id='preserved'")
+            .fetch_one(&db)
+            .await?;
+        assert_eq!(name, "Preserved");
+        sqlx::query("UPDATE asb_schema_versions SET sha256=$1 WHERE version=1")
+            .bind(asb_protocol::digest("edited migration"))
+            .execute(&db)
+            .await?;
+        assert!(apply(&db).await.is_err());
+        db.close().await;
+        Ok(())
+    }
 }
