@@ -48,6 +48,8 @@ Kubernetes 分别在 Ready 且可调度的节点探测 gVisor、Kata。节点报
 
 ## 开发与验收
 
+仓库文本统一使用 LF 换行。迁移校验按 LF 计算，同时接受同一 SQL 的已有 CRLF 校验和，保留历史记录并跳过已应用的 DDL；实际 SQL 内容变化仍会拒绝启动，须追加迁移。
+
 本机重型构建和 Docker 测试通过 `tests/resources.mjs` 共用开发资源组。组上限为 2 核、4 GiB、禁用 swap，Linux 数据盘读 40 MiB/s、写 20 MiB/s，读写各 1000 IOPS。Rust 构建容器为 1.5 核、3 GiB，Cargo 使用一个并行任务。依赖和编译缓存可复用，Cargo target 位于 Linux 卷。各全量验收串行执行。已安装 Demo 开发依赖时，可运行 `node tests/acceptance.mjs` 顺序完成构建、真实链路、故障、Helm、Web 和包验证，退出时清理本轮资源。
 
 ```sh
